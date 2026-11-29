@@ -419,28 +419,29 @@ END $$;
 --
 
 -- Contrato: Impide anulación por Secretaría después de decisión de Dirección; valida actor transaccional y situación previa.
-CREATE FUNCTION public.proteger_anulacion_decidida_por_direccion() RETURNS trigger
-    LANGUAGE plpgsql
-    SET search_path TO 'pg_catalog', 'public'
-    AS $$
+CREATE FUNCTION public.proteger_anulacion_decidida_por_direccion()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, public
+AS $$
 BEGIN
-  -- La regla se suma a los controles de autoría y de periodo histórico existentes.
-  -- En un alta de Secretaría, una delegación por otro actor solo se permite a Dirección.
   IF EXISTS (
     SELECT 1 FROM public.usuarios
-    WHERE id=nullif(current_setting('app.actor_id',true),'')::bigint AND activo AND rol_id=4
-  ) AND (
-    OLD.situacion='GUARDADO_DIRECCION'
-    OR (OLD.situacion='DELEGADO' AND EXISTS (
-      SELECT 1 FROM public.delegaciones_documento
-      WHERE documento_id=OLD.id AND delegado_por<>OLD.registrado_por
-    ))
-  ) THEN
+    WHERE id = nullif(current_setting('app.actor_id', true), '')::bigint AND activo AND rol_id = 4
+  ) AND (OLD.situacion = 'GUARDADO_DIRECCION' OR (
+    OLD.situacion = 'DELEGADO' AND (
+      SELECT e.delegado_por <> OLD.registrado_por
+      FROM public.delegaciones_documento e
+      WHERE e.documento_id = OLD.id
+      ORDER BY e.delegado_en, e.id LIMIT 1
+    )
+  )) THEN
     RAISE EXCEPTION 'Secretaría no puede anular después de la decisión de Dirección'
-      USING ERRCODE='42501';
+      USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
-END $$;
+END
+$$;
 
 
 --
@@ -608,109 +609,102 @@ END $$;
 --
 
 -- Contrato: Protege identidad y clasificación; exige permiso, motivo y transición válida y actualiza revisión/fecha.
-CREATE FUNCTION public.validar_documento_actualizacion() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-
-DECLARE actor bigint; rol smallint; motivo text; cambio_contenido boolean;
-
+CREATE FUNCTION public.validar_documento_actualizacion ()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SET search_path TO pg_catalog, public
+  AS $$
+DECLARE
+  actor bigint;
+  rol smallint;
+  motivo text;
+  cambio_contenido boolean;
 BEGIN
-
-  IF (NEW.id,NEW.ambito_id,NEW.tipo_id,NEW.registrado_por,NEW.anio,
-
-      NEW.correlativo,NEW.codigo_visible,NEW.prefijo_guardado,NEW.tipo_nombre_guardado,NEW.clasificacion)
-
-     IS DISTINCT FROM
-
-     (OLD.id,OLD.ambito_id,OLD.tipo_id,OLD.registrado_por,OLD.anio,
-
-      OLD.correlativo,OLD.codigo_visible,OLD.prefijo_guardado,OLD.tipo_nombre_guardado,OLD.clasificacion) THEN
-
+  IF (NEW.id,
+    NEW.ambito_id,
+    NEW.tipo_id,
+    NEW.registrado_por,
+    NEW.anio,
+    NEW.correlativo,
+    NEW.codigo_visible,
+    NEW.prefijo_guardado,
+    NEW.tipo_nombre_guardado,
+    NEW.clasificacion) IS DISTINCT FROM (OLD.id,
+  OLD.ambito_id,
+  OLD.tipo_id,
+  OLD.registrado_por,
+  OLD.anio,
+  OLD.correlativo,
+  OLD.codigo_visible,
+  OLD.prefijo_guardado,
+  OLD.tipo_nombre_guardado,
+  OLD.clasificacion) THEN
     RAISE EXCEPTION 'Identidad, autoría, clasificación y código inmutables';
-
   END IF;
-
-  IF NEW.situacion IS DISTINCT FROM OLD.situacion AND NOT (
-
-      (OLD.situacion='PENDIENTE_DIRECCION' AND NEW.situacion IN ('GUARDADO_DIRECCION','DELEGADO','ANULADO')) OR
-
-      (OLD.situacion='EN_MESA_DE_PARTES' AND NEW.situacion IN ('DELEGADO','ANULADO')) OR
-
-      (OLD.situacion='DELEGADO' AND NEW.situacion='ANULADO' AND EXISTS (
-
-        SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=OLD.id AND e.usuario_indicado_id IS NOT NULL)) OR
-
-      (OLD.situacion='PERSONAL' AND NEW.situacion IN ('DELEGADO','ANULADO')) OR (OLD.situacion='GUARDADO_DIRECCION' AND
-
-      (NEW.situacion='ANULADO' OR (NEW.situacion='DELEGADO' AND EXISTS (
-
-        SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=NEW.id))))) THEN
-
+  IF NEW.situacion IS DISTINCT FROM OLD.situacion AND NOT ((OLD.situacion = 'PENDIENTE_DIRECCION' AND NEW.situacion
+    IN ('GUARDADO_DIRECCION', 'DELEGADO', 'ANULADO')) OR (OLD.situacion = 'EN_MESA_DE_PARTES' AND NEW.situacion
+    IN ('DELEGADO', 'ANULADO')) OR (OLD.situacion = 'DELEGADO' AND NEW.situacion = 'ANULADO') OR (OLD.situacion = 'PERSONAL' AND NEW.situacion IN
+    ('DELEGADO', 'ANULADO')) OR (OLD.situacion = 'GUARDADO_DIRECCION' AND (NEW.situacion =
+    'ANULADO' OR (NEW.situacion = 'DELEGADO' AND EXISTS (
+SELECT
+  1
+FROM
+  delegaciones_documento e
+WHERE
+  e.documento_id = NEW.id))))) THEN
     RAISE EXCEPTION 'Transición documental inválida';
-
   END IF;
-
-  IF OLD.situacion='ANULADO' THEN RAISE EXCEPTION 'Registro anulado inmutable'; END IF;
-
-  cambio_contenido := (NEW.asunto,NEW.remitente,NEW.observaciones) IS DISTINCT FROM
-
-                      (OLD.asunto,OLD.remitente,OLD.observaciones);
-
-  IF cambio_contenido OR NEW.situacion='ANULADO' THEN
-
-    actor := nullif(current_setting('app.actor_id',true),'')::bigint;
-
-    motivo := current_setting('app.motivo',true);
-
-    SELECT rol_id INTO rol FROM usuarios WHERE id=actor AND activo;
-
-    IF actor IS NULL OR length(btrim(coalesce(motivo,'')))=0 THEN
-
+  IF OLD.situacion = 'ANULADO' THEN
+    RAISE EXCEPTION 'Registro anulado inmutable';
+  END IF;
+  cambio_contenido := (NEW.asunto,
+    NEW.remitente,
+    NEW.observaciones) IS DISTINCT FROM (OLD.asunto,
+    OLD.remitente,
+    OLD.observaciones);
+  IF cambio_contenido OR NEW.situacion = 'ANULADO' THEN
+    actor := nullif (current_setting('app.actor_id', true), '')::bigint;
+    motivo := current_setting('app.motivo', true);
+    SELECT
+      rol_id
+    INTO
+      rol
+    FROM
+      usuarios
+    WHERE
+      id = actor
+      AND activo;
+    IF actor IS NULL OR length(btrim(coalesce(motivo, ''))) = 0 THEN
       RAISE EXCEPTION 'Actor y motivo obligatorios';
-
     END IF;
-
-    IF cambio_contenido AND
-
-       (actor<>OLD.registrado_por OR (rol=5 AND OLD.situacion='DELEGADO')) THEN
-
+    IF cambio_contenido AND (actor <> OLD.registrado_por OR (rol = 5 AND OLD.situacion = 'DELEGADO')) THEN
       RAISE EXCEPTION 'Corrección no autorizada';
-
     END IF;
-
-    IF NEW.situacion='ANULADO' AND NOT
-
-       (actor=OLD.registrado_por OR
-
-        (OLD.situacion='PENDIENTE_DIRECCION' AND rol=3 AND
-
-         (SELECT clase FROM ambitos_registro WHERE id=OLD.ambito_id)='COMPARTIDO_DIRECCION')) THEN
-
+    IF NEW.situacion = 'ANULADO' AND (
+      rol IN (3, 4, 5)
+      AND (actor = OLD.registrado_por OR (
+        OLD.situacion = 'PENDIENTE_DIRECCION' AND rol = 3 AND EXISTS (
+          SELECT 1 FROM public.miembros_ambito m
+          JOIN public.ambitos_registro a ON a.id = m.ambito_id
+          WHERE m.usuario_id = actor AND a.id = OLD.ambito_id AND a.clase = 'COMPARTIDO_DIRECCION'
+        )
+      ))
+    ) IS DISTINCT FROM TRUE THEN
       RAISE EXCEPTION 'Anulación no autorizada';
-
     END IF;
-
   END IF;
-
-  IF NEW.situacion='ANULADO' THEN
-
+  IF NEW.situacion = 'ANULADO' THEN
     IF NEW.situacion_antes_anulacion IS DISTINCT FROM OLD.situacion THEN
-
-      RAISE EXCEPTION 'Debe conservarse situación anterior'; END IF;
-
+      RAISE EXCEPTION 'Debe conservarse situación anterior';
+    END IF;
   ELSIF NEW.situacion_antes_anulacion IS NOT NULL THEN
-
     RAISE EXCEPTION 'Situación anterior solo corresponde a anulación';
-
   END IF;
-
-  NEW.revision:=OLD.revision+1;
-
-  NEW.actualizado_en:=clock_timestamp();
-
+  NEW.revision := OLD.revision + 1;
+  NEW.actualizado_en := clock_timestamp();
   RETURN NEW;
-
-END $$;
+END
+$$;
 
 
 --
@@ -2995,5 +2989,41 @@ CREATE TRIGGER proteger_acciones BEFORE DELETE ON acciones_documento FOR EACH RO
 CREATE TRIGGER no_truncar_acciones BEFORE TRUNCATE ON acciones_documento EXECUTE FUNCTION impedir_truncado();
 
 
+
+-- La cola conserva el plazo original aunque se reprograme un intento.
+ALTER TABLE public.pdf_objetos_pendientes ADD COLUMN retener_hasta timestamptz,
+  ADD CONSTRAINT pdf_objetos_plazo_retencion CHECK (limpiar_desde >= retener_hasta);
+
+CREATE FUNCTION public.programar_retencion_adjuntos_anulados()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO pg_catalog, public
+AS $$
+DECLARE
+  limite timestamptz;
+BEGIN
+  SELECT h.fecha + interval '336 hours' INTO STRICT limite
+  FROM public.auditoria_documental h
+  WHERE h.documento_id = NEW.id AND h.accion = 'ANULACION'
+  ORDER BY h.id DESC LIMIT 1;
+
+  INSERT INTO public.pdf_objetos_pendientes (clave_r2, documento_id, limpiar_desde, retener_hasta)
+  SELECT a.pdf_clave, NEW.id, limite, limite
+  FROM public.acciones_documento a
+  WHERE a.documento_id = NEW.id AND a.pdf_clave IS NOT NULL
+  ON CONFLICT (clave_r2) DO UPDATE SET
+    limpiar_desde = EXCLUDED.limpiar_desde,
+    retener_hasta = EXCLUDED.retener_hasta;
+  RETURN NULL;
+END
+$$;
+
+REVOKE ALL ON FUNCTION public.programar_retencion_adjuntos_anulados() FROM PUBLIC;
+
+CREATE TRIGGER z_programar_retencion_adjuntos
+  AFTER UPDATE OF situacion ON public.documentos FOR EACH ROW
+  WHEN (OLD.situacion IS DISTINCT FROM NEW.situacion AND NEW.situacion = 'ANULADO')
+  EXECUTE FUNCTION public.programar_retencion_adjuntos_anulados();
 
 COMMIT;

@@ -3,6 +3,7 @@
 CREATE FUNCTION public.validar_documento_actualizacion ()
   RETURNS trigger
   LANGUAGE plpgsql
+  SET search_path TO pg_catalog, public
   AS $$
 DECLARE
   actor bigint;
@@ -33,15 +34,7 @@ BEGIN
   END IF;
   IF NEW.situacion IS DISTINCT FROM OLD.situacion AND NOT ((OLD.situacion = 'PENDIENTE_DIRECCION' AND NEW.situacion
     IN ('GUARDADO_DIRECCION', 'DELEGADO', 'ANULADO')) OR (OLD.situacion = 'EN_MESA_DE_PARTES' AND NEW.situacion
-    IN ('DELEGADO', 'ANULADO')) OR (OLD.situacion = 'DELEGADO' AND NEW.situacion =
-    'ANULADO' AND EXISTS (
-SELECT
-  1
-FROM
-  delegaciones_documento e
-WHERE
-  e.documento_id = OLD.id
-  AND e.usuario_indicado_id IS NOT NULL)) OR (OLD.situacion = 'PERSONAL' AND NEW.situacion IN
+    IN ('DELEGADO', 'ANULADO')) OR (OLD.situacion = 'DELEGADO' AND NEW.situacion = 'ANULADO') OR (OLD.situacion = 'PERSONAL' AND NEW.situacion IN
     ('DELEGADO', 'ANULADO')) OR (OLD.situacion = 'GUARDADO_DIRECCION' AND (NEW.situacion =
     'ANULADO' OR (NEW.situacion = 'DELEGADO' AND EXISTS (
 SELECT
@@ -78,14 +71,16 @@ WHERE
     IF cambio_contenido AND (actor <> OLD.registrado_por OR (rol = 5 AND OLD.situacion = 'DELEGADO')) THEN
       RAISE EXCEPTION 'Corrección no autorizada';
     END IF;
-    IF NEW.situacion = 'ANULADO' AND NOT (actor = OLD.registrado_por OR (OLD.situacion =
-      'PENDIENTE_DIRECCION' AND rol = 3 AND (
-      SELECT
-        clase
-      FROM
-        ambitos_registro
-      WHERE
-        id = OLD.ambito_id) = 'COMPARTIDO_DIRECCION')) THEN
+    IF NEW.situacion = 'ANULADO' AND (
+      rol IN (3, 4, 5)
+      AND (actor = OLD.registrado_por OR (
+        OLD.situacion = 'PENDIENTE_DIRECCION' AND rol = 3 AND EXISTS (
+          SELECT 1 FROM public.miembros_ambito m
+          JOIN public.ambitos_registro a ON a.id = m.ambito_id
+          WHERE m.usuario_id = actor AND a.id = OLD.ambito_id AND a.clase = 'COMPARTIDO_DIRECCION'
+        )
+      ))
+    ) IS DISTINCT FROM TRUE THEN
       RAISE EXCEPTION 'Anulación no autorizada';
     END IF;
   END IF;

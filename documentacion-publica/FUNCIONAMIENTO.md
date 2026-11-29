@@ -94,7 +94,9 @@ Se aceptan PDF sin cifrado de hasta **15 MiB**. Preparar una carga devuelve una 
 
 Abrir o descargar revalida lectura. Para acceso ordinario emite una URL GET de corta duración;
 para el destinatario delegado la API obtiene el contenido, vuelve a comprobar permiso y revisión
-y devuelve los bytes codificados en la respuesta. El visor usa PDF.js. Sustitución y borrado dejan tareas durables de limpieza. Anular programa retención de **14 días**; el mantenimiento confirma la ausencia del objeto antes de finalizar. Reintenta al arrancar y cada cinco minutos mientras el backend esté activo. Las pruebas sustituyen R2 por un adaptador controlado.
+y devuelve los bytes codificados en la respuesta. El visor usa PDF.js. La sustitución y el retiro manual de un PDF generan tareas de limpieza.
+
+Al anular un documento con motivo, el sistema conserva el registro y su historial. La fecha de anulación inicia un plazo de **14 días completos (336 horas)** para el PDF principal y los PDF adjuntos vigentes de sus acciones. El mantenimiento del backend revisa las tareas al arrancar y cada cinco minutos mientras el servicio está activo. En el primer ciclo disponible después del plazo, elimina los objetos de R2 y confirma su ausencia. Si R2 falla, deja la tarea pendiente, registra el intento y espera al menos cinco minutos antes de reintentar. El PDF principal deja de figurar como adjunto tras confirmarse la eliminación. En las acciones se conserva el registro y su historial, y el archivo deja de estar disponible.
 
 ## Historial, relaciones y exportación
 

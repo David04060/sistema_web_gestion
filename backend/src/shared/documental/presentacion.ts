@@ -3,6 +3,7 @@
 /** Etiquetas de situación y presentación por cuenta, independientes de la clasificación del registro. */
 export const etiquetasSituacion: Record<string, string> = {
   EN_MI_OFICINA: 'En mi oficina',
+  DELEGADO: 'Delegado',
   DELEGADO_POR_MI: 'Delegado por mí',
   DELEGADO_A_MI: 'Delegado a mí',
   PERSONAL: 'Personal',

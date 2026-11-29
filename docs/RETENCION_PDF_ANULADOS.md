@@ -4,17 +4,19 @@
 
 - El detalle usa la ubicación vigente entregada por el backend: sin ella, «Guardar en una ubicación propia»; con ella, «Actualizar ubicación». Conserva el permiso `ubicar` y la validación transaccional de revisión y unidad propia.
 - La delegación ya estaba implementada en `aplicar_delegacion`: Dirección, Secretaría y Usuario pasan a DELEGADO, la ubicación anterior queda no vigente y el evento conserva la situación y ruta anteriores. No se duplicó ese código. Superadministrador y Administrador no reciben esta operación.
-- La anulación conserva documento e historia. Su evento de auditoría fija el inicio de una retención de 336 horas del PDF vinculado. Solo Superadministrador conserva lectura del anulado, incluido el PDF hasta su eliminación efectiva.
+- La anulación conserva documento e historia. Su evento de auditoría fija el inicio de una retención de 336 horas del PDF principal y de los PDF adjuntos vigentes de sus acciones. Solo Superadministrador conserva lectura del anulado, incluido el PDF hasta su eliminación efectiva.
 
 ## Migración y coordinación con R2
 
-Aplicar una sola vez `database/changes/007-retencion-pdf-anulados.sql`, con propietario y respaldo verificados, antes del backend nuevo. El instalador base es una instantánea anterior: una instalación nueva necesita también este incremental. El runner local lo instala automáticamente en el cluster efímero antes de los fixtures.
+La 007 introdujo la retención del PDF principal. La 018 agrega los adjuntos de acciones y se aplica después de la 016 en bases existentes. Los instaladores actuales ya incorporan ambas políticas.
 
 La tabla `pdf_retenciones_anulacion` guarda documento, revisión, clave, fecha de anulación, vencimiento calculado, próximo intento, intentos y eliminación confirmada. No guarda bytes. El trigger se ejecuta después de `auditar_documento` y usa la fecha exacta de ANULACION. El incremental recupera anulaciones históricas con PDF mediante su auditoría; si falta esa fecha, aborta. El rol de aplicación no puede insertar tareas, cambiar claves, adelantar el vencimiento ni marcar la eliminación directamente.
 
 El recolector bloquea primero el documento y después la tarea mediante SKIP LOCKED. Comprueba que siguen anulados y vinculados el mismo documento, revisión y clave. Envía DELETE al endpoint S3 privado y después HEAD: solo acepta ausencia confirmada HTTP 404; un objeto presente, un timeout o un 403 conserva la tarea pendiente. Solo entonces la función SQL restringida retira los metadatos PDF y registra `RETENCION_14_DIAS_ELIMINADA` con fecha PostgreSQL. El registro documental y su historial permanecen.
 
 Ante fallo R2 registra `RETENCION_14_DIAS_PENDIENTE`, incrementa intentos y espera al menos cinco minutos. Un fallo SQL posterior al borrado hace rollback: el próximo DELETE de la misma clave ausente y HEAD 404 permite completar la tarea sin éxito falso. La auditoría pública proyecta el motivo de política, sin claves R2 ni datos privados. El sistema no expone un endpoint de borrado por política a los usuarios.
+
+Para los adjuntos de acciones, el disparador `z_programar_retencion_adjuntos` usa la misma fecha de auditoría y copia el vencimiento original a `pdf_objetos_pendientes.retener_hasta`. El recolector comprueba que el documento sigue anulado, que el adjunto pertenece a su acción y que el plazo venció. Tras confirmar su ausencia en R2, marca la tarea completada y la aplicación ofrece el historial de la acción sin el archivo. Los fallos de R2 se registran como `LIMPIEZA_PENDIENTE`, con intentos y próximo ciclo en la cola. El registro de la acción y sus metadatos históricos permanecen en PostgreSQL.
 
 ## Programación
 

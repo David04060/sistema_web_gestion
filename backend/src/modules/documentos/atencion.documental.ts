@@ -27,7 +27,7 @@ export function atencionDocumental(almacen: () => AlmacenPdf = crearAlmacenR2) {
       if (!permisos(u, d).recorrido) throw new HttpError(403, 'Recorrido no autorizado');
       const acciones = (
         await c.query(
-          `SELECT a.id::text,a.responsable_id::text,a.descripcion,a.oficina_nombre,a.creado_en,a.actualizado_en,a.revision::text,a.pdf_nombre,a.pdf_tamano,concat_ws(' ',u.nombre,u.apellido) responsable FROM acciones_documento a JOIN usuarios u ON u.id=a.responsable_id WHERE a.documento_id=$1 ORDER BY a.creado_en,a.id`,
+          `SELECT a.id::text,a.responsable_id::text,a.descripcion,a.oficina_nombre,a.creado_en,a.actualizado_en,a.revision::text,CASE WHEN o.eliminado_en IS NULL THEN a.pdf_nombre END pdf_nombre,CASE WHEN o.eliminado_en IS NULL THEN a.pdf_tamano END pdf_tamano,concat_ws(' ',u.nombre,u.apellido) responsable FROM acciones_documento a JOIN usuarios u ON u.id=a.responsable_id LEFT JOIN pdf_objetos_pendientes o ON o.clave_r2=a.pdf_clave WHERE a.documento_id=$1 ORDER BY a.creado_en,a.id`,
           [id],
         )
       ).rows;
@@ -205,7 +205,9 @@ export function atencionDocumental(almacen: () => AlmacenPdf = crearAlmacenR2) {
       if (!permisos(u, d).recorrido) throw new HttpError(403, 'PDF no autorizado');
       const a = (
         await c.query(
-          'SELECT pdf_clave,pdf_tamano,revision FROM acciones_documento WHERE id=$1 AND documento_id=$2',
+          `SELECT a.pdf_clave,a.pdf_tamano,a.revision FROM acciones_documento a
+           LEFT JOIN pdf_objetos_pendientes o ON o.clave_r2=a.pdf_clave
+           WHERE a.id=$1 AND a.documento_id=$2 AND o.eliminado_en IS NULL`,
           [accionId, id],
         )
       ).rows[0];
@@ -218,7 +220,9 @@ export function atencionDocumental(almacen: () => AlmacenPdf = crearAlmacenR2) {
       if (!permisos(u, d).recorrido) throw new HttpError(403, 'PDF no autorizado');
       if (
         !(
-          await c.query('SELECT 1 FROM acciones_documento WHERE id=$1 AND documento_id=$2 AND revision=$3', [
+          await c.query(`SELECT 1 FROM acciones_documento a
+            LEFT JOIN pdf_objetos_pendientes o ON o.clave_r2=a.pdf_clave
+            WHERE a.id=$1 AND a.documento_id=$2 AND a.revision=$3 AND o.eliminado_en IS NULL`, [
             accionId,
             id,
             p.revision,

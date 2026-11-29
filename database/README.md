@@ -13,7 +13,7 @@
 | `sistema_documental_instalacion.sql` | Instalador completo en un solo archivo, como alternativa al dividido |
 | `schema/*.schema.sql` | Definiciones agrupadas para consultar el modelo; no son scripts de instalación |
 | `schema/INVENTARIO.md` | Lista de tablas, columnas, funciones, restricciones e índices |
-| `changes/001-*.sql` a `016-*.sql` | Cambios de estructura para instalaciones anteriores; no se añaden a una instalación vacía actual |
+| `changes/001-*.sql` a `019-*.sql` | Cambios de estructura para instalaciones anteriores; no se añaden a una instalación vacía actual |
 | `CUENTAS_MANUALES.md` | Preparación de la primera cuenta y explicación de sus pertenencias |
 
 El instalador incluye **25 tablas, 37 funciones y 45 triggers**, dos vistas, secuencias, claves,
@@ -116,3 +116,11 @@ La instalación vacía incluye las acciones, las intenciones PDF y delegaciones 
 Antes de aplicar la 016, confirmar la identidad de la base y comprobar que no existen `acciones_documento`, `acciones_pdf_cargas` ni la columna `delegaciones_documento.id`. La clave primaria anterior debe ser `documento_id` y no debe tener claves foráneas entrantes que dependan de ella. Si hay una instalación parcial, detener la actualización y revisar el catálogo. Usar un respaldo reciente y legible; ejecutar exclusivamente esta migración incremental, que incluye su transacción.
 
 Si el propietario de mantenimiento crea las tablas, el rol existente de aplicación necesita `SELECT, INSERT, UPDATE, DELETE` sobre las dos tablas nuevas y `USAGE, SELECT` sobre `delegaciones_documento_id_seq` y `acciones_documento_id_seq`. Conceder permisos solo sobre esos objetos nuevos. Comparar los datos existentes antes y después, comprobar el esquema con el rol de aplicación y desplegar la API compatible. Una instalación que ya tiene la 016 no debe volver a ejecutarla. Véase [Despliegue manual](../documentacion-publica/DESPLIEGUE_MANUAL.md).
+
+## Conservación de documentos anulados y PDF de acciones
+
+Las bases con la 016 instalada deben aplicar una sola vez `changes/018-conservar-documentos-y-retener-adjuntos.sql` y luego `changes/019-normalizar-mensajes-de-integridad.sql` con el propietario de mantenimiento, un respaldo legible y antes de actualizar la API. El incremental se aplica directamente sobre la 016. También corrige instalaciones locales que ejecutaron la 017 de trabajo. En una instalación vacía, ambos instaladores ya incluyen las reglas vigentes.
+
+La 018 restituye las claves foráneas afectadas por el ensayo local, revoca `DELETE` sobre `documentos` para el rol de aplicación y configura el disparador que impide el borrado físico. La anulación programa la retención de los PDF adjuntos de acciones con la misma fecha de auditoría que el PDF principal. Los adjuntos históricos de anulados, si existen, se programan desde su fecha original.
+
+La 019 restituye los mensajes de integridad en UTF-8. Conserva las definiciones funcionales de la 018 y el archivo de migración original con su suma de verificación.

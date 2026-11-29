@@ -1,0 +1,3 @@
+# Preserve the byte hashes recorded for these applied migrations.
+/database/changes/018-conservar-documentos-y-retener-adjuntos.sql -text whitespace=cr-at-eol
+/database/changes/019-normalizar-mensajes-de-integridad.sql -text whitespace=cr-at-eol
