@@ -116,6 +116,8 @@ backend/tests/revision-integral-local.test.mjs
 backend/tests/ubicaciones-documento.local.test.mjs
 backend/tsconfig.json
 database/changes/016-atencion-seguimiento.sql
+database/changes/018-conservar-documentos-y-retener-adjuntos.sql
+database/changes/019-normalizar-mensajes-de-integridad.sql
 database/CUENTAS_MANUALES.md
 database/instalacion/atencion.sql
 database/instalacion/catalogos.sql
@@ -157,6 +159,7 @@ database/instalacion/funciones/validar_unidad_ubicacion.sql
 database/instalacion/funciones/validar_usuario_oficina.sql
 database/instalacion/indices.sql
 database/instalacion/relaciones.sql
+database/instalacion/retencion_adjuntos.sql
 database/instalacion/sesion.sql
 database/instalacion/tablas/auditoria.sql
 database/instalacion/tablas/documentos.sql

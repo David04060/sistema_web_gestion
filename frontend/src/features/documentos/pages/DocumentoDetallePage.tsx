@@ -166,6 +166,14 @@ export function DocumentoDetallePage() {
                     <dt>Fecha de delegación</dt>
                     <dd>{fechaLocal(d.delegacion.delegado_en)}</dd>
                   </div>
+                  {d.delegacion_actual &&
+                    (d.delegacion_actual.actor !== d.delegacion.actor ||
+                      d.delegacion_actual.destinatario !== d.delegacion.nombre_persona_guardado) && (
+                      <div>
+                        <dt>Última delegación</dt>
+                        <dd>De {d.delegacion_actual.actor} a {d.delegacion_actual.destinatario}</dd>
+                      </div>
+                    )}
                   {d.delegacion.observaciones && (
                     <div className={styles.datoCompleto}>
                       <dt>Indicaciones de la delegación recibida</dt>

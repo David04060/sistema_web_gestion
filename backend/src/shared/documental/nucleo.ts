@@ -79,7 +79,7 @@ export const situacionCuentaSQL = `CASE
   WHEN d.situacion='DELEGADO' THEN CASE
     WHEN EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id AND e.usuario_indicado_id=$1) THEN 'DELEGADO_A_MI'
     WHEN EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id AND e.delegado_por=$1) THEN 'DELEGADO_POR_MI'
-    ELSE CASE WHEN d.registrado_por=$1 THEN 'EN_MI_OFICINA' ELSE 'PERSONAL' END END
+    ELSE 'DELEGADO' END
   WHEN $2::smallint IN (3,4) AND d.situacion IN
     ('PENDIENTE_DIRECCION','GUARDADO_DIRECCION','EN_MESA_DE_PARTES') THEN d.situacion
   WHEN d.registrado_por=$1 AND d.situacion IN ('PERSONAL','GUARDADO_DIRECCION','EN_MESA_DE_PARTES') THEN 'EN_MI_OFICINA'
@@ -90,6 +90,14 @@ export const situacionCuentaSQL = `CASE
     WHERE archivo.documento_id=d.id AND vigente.usuario_id=$1 AND vigente.fin IS NULL
   ) THEN 'EN_MI_OFICINA' ELSE 'PERSONAL' END
   ELSE d.situacion END`;
+/** Última derivación para la situación actual, independiente del acceso histórico del destinatario. */
+export const delegacionActualSQL = `CASE WHEN d.situacion='DELEGADO' THEN (
+  SELECT jsonb_build_object('actor', concat_ws(' ',u.nombre,u.apellido),
+    'destinatario', e.nombre_persona_guardado)
+  FROM delegaciones_documento e JOIN usuarios u ON u.id=e.delegado_por
+  WHERE e.documento_id=d.id ORDER BY e.delegado_en DESC,e.id DESC LIMIT 1
+) END`;
+
 export interface Registro {
   id: string;
   ambito_id: string;
@@ -109,12 +117,11 @@ export async function documento(
   const d = (
     await cliente.query<Registro>(
       `SELECT d.*,d.id::text,d.ambito_id::text,d.tipo_id::text,d.registrado_por::text,
-  d.revision::text,(${situacionCuentaSQL}) situacion_cuenta,public.documento_delegado_por($1,d.id) delegado_por_nombre,
+  d.revision::text,(${situacionCuentaSQL}) situacion_cuenta,(${delegacionActualSQL}) delegacion_actual,
+  public.documento_delegado_por($1,d.id) delegado_por_nombre,
   public.documento_consultable($1,d.id) lectura_ordinaria,
-  EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id
-    AND e.usuario_indicado_id IS NOT NULL) delegacion_registrada,
-  EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id
-    AND e.delegado_por<>d.registrado_por) delegacion_por_otro_actor,
+  (SELECT e.delegado_por<>d.registrado_por FROM delegaciones_documento e
+   WHERE e.documento_id=d.id ORDER BY e.delegado_en,e.id LIMIT 1) delegacion_inicial_por_otro_actor,
   (SELECT concat_ws(' ',u.nombre,u.apellido) FROM usuarios u WHERE u.id=d.registrado_por)
   registrado_por_nombre,documento_periodo_cerrado(d.id) historico_solo_lectura,
   (SELECT l.propietario_id::text FROM ubicaciones_documento u
@@ -135,15 +142,14 @@ export function permisos(identidad: Actor, d: Registro) {
       !recibido &&
       d.situacion !== 'ANULADO' &&
       !d.historico_solo_lectura &&
-      (identidad.rol_id === 5 || identidad.oficina_id !== null),
-    antes = vigente && d.situacion !== 'DELEGADO';
+      (identidad.rol_id === 5 || identidad.oficina_id !== null);
   // La delegación no concede escritura del registro original; atención y nueva delegación se calculan aparte.
   const direccionPendiente = compartido && identidad.rol_id === 3 && d.situacion === 'PENDIENTE_DIRECCION';
-  // Para un alta propia de Secretaría, solo Dirección puede haber delegado por otro actor.
+  // En un alta de Secretaría, solo Dirección puede iniciar el recorrido por cuenta de la autora.
   const secretariaConDecision =
     identidad.rol_id === 4 &&
     (d.situacion === 'GUARDADO_DIRECCION' ||
-      (d.situacion === 'DELEGADO' && d.delegacion_por_otro_actor === true));
+      (d.situacion === 'DELEGADO' && d.delegacion_inicial_por_otro_actor === true));
   const ubicacionPropia = d.titular_ubicacion === identidad.id;
   const puedeCerrarUbicacion = d.titular_ubicacion == null || ubicacionPropia;
   return {
@@ -157,11 +163,14 @@ export function permisos(identidad: Actor, d: Registro) {
         ([3, 4].includes(identidad.rol_id) && identidad.oficina_id !== null)),
     corregir: vigente && propio && (identidad.rol_id !== 5 || d.situacion !== 'DELEGADO'),
     anular:
+      [3, 4, 5].includes(identidad.rol_id) &&
+      d.situacion !== 'ANULADO' &&
+      !d.historico_solo_lectura &&
+      (identidad.rol_id === 5 || identidad.oficina_id !== null) &&
       !secretariaConDecision &&
-      ((antes && (propio || direccionPendiente)) ||
-        (vigente && propio && d.situacion === 'DELEGADO' && d.delegacion_registrada === true)),
+      (propio || direccionPendiente),
     acciones: recibido && d.situacion !== 'ANULADO' && !d.historico_solo_lectura,
-    recorrido: identidad.rol_id === 3 || recibido || propio,
+    recorrido: [1, 3].includes(identidad.rol_id) || recibido || propio,
     delegar:
       (recibido && d.situacion === 'DELEGADO' && !d.historico_solo_lectura) ||
       (vigente &&

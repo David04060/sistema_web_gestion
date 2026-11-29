@@ -53,6 +53,7 @@ BEGIN;
 \ir instalacion/triggers.sql
 \ir instalacion/relaciones.sql
 \ir instalacion/atencion.sql
+\ir instalacion/retencion_adjuntos.sql
 -- Inserta solo catálogos mínimos. Las cuentas se preparan por separado.
 \ir instalacion/catalogos.sql
 COMMIT;

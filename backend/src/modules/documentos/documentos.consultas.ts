@@ -11,6 +11,7 @@ import {
   exigirAmbito,
   lecturaSQL,
   situacionCuentaSQL,
+  delegacionActualSQL,
   permisos,
   type Actor,
 } from '../../shared/documental/nucleo.js';
@@ -232,6 +233,7 @@ export async function listar(actor: string, f: z.infer<typeof filtros>) {
           AND l.vigente),
       'revision', d.revision::text,
       'situacion_cuenta', (${situacionCuentaSQL}),
+      'delegacion_actual', (${delegacionActualSQL}),
       'delegado_por_nombre', public.documento_delegado_por ($1, d.id),
       'registrado_por_oficina', (
         SELECT

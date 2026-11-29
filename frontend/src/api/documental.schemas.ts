@@ -15,7 +15,7 @@ export const situacion = z.enum([
   'ANULADO',
 ]);
 export const situacionCuenta = z.enum([
-  ...situacion.options.filter((s) => s !== 'DELEGADO'),
+  ...situacion.options,
   'EN_MI_OFICINA',
   'DELEGADO_POR_MI',
   'DELEGADO_A_MI',
@@ -38,6 +38,7 @@ export const documentoSchema = z.object({
   tipo_id: id,
   registrado_por: id,
   registrado_por_nombre: z.string(),
+  delegacion_actual: z.object({ actor: z.string(), destinatario: z.string() }).nullish(),
   delegado_por_nombre: z.string().nullable().optional(),
   registrado_por_oficina: z.string().nullable().optional(),
   tipo_nombre_guardado: z.string(),

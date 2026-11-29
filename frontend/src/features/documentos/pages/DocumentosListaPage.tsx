@@ -19,7 +19,7 @@ export function DocumentosListaPage() {
     [url, setParams] = useSearchParams();
   const situaciones = situacionCuenta.options.filter((s) =>
     usuario.rol === 'Usuario'
-      ? ['EN_MI_OFICINA', 'DELEGADO_POR_MI', 'DELEGADO_A_MI'].includes(s)
+      ? ['EN_MI_OFICINA', 'DELEGADO', 'DELEGADO_POR_MI', 'DELEGADO_A_MI'].includes(s)
       : s !== 'ANULADO' || usuario.rol === 'Superadministrador',
   );
   const situacionUrl = url.get('situacion');
@@ -248,7 +248,12 @@ export function DocumentosListaPage() {
                         <span className={styles.oficinaRegistro}>{d.registrado_por_oficina}</span>
                       )}
                     </td>
-                    <td data-label="Situación">{etiquetas[d.situacion_cuenta ?? d.situacion]}</td>
+                    <td data-label="Situación">
+                      {etiquetas[d.situacion_cuenta ?? d.situacion]}
+                      {d.delegacion_actual && (
+                        <div>De {d.delegacion_actual.actor} a {d.delegacion_actual.destinatario}</div>
+                      )}
+                    </td>
                     <td data-label="Registro">{fechaLocal(d.creado_en)}</td>
                     <td
                       data-label="Ubicación"
