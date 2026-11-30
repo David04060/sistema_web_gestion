@@ -234,57 +234,60 @@ export function AtencionDocumento({
           </section>
         )}
       </section>
-      <section className={styles.tarjeta}>
+      <section className={`${styles.tarjeta} ${recorrido.seccion}`}>
         <h2>Recorrido documental</h2>
         <p>
-          Registro, delegaciones y acciones en orden cronológico. Cada responsable conserva su participación.
+          Sigue los hitos desde el registro inicial.
+          <span className={recorrido.ayudaGiro}> Al bajar de fila, el recorrido cambia de sentido.</span>
         </p>
-        <ol className={recorrido.recorrido}>
+        <ol className={recorrido.recorrido} role="list">
           {consulta.datos?.eventos.map((e) => (
             <li key={e.id} className={recorrido.evento} data-tipo={e.tipo}>
-              <div className={recorrido.cabecera}>
-                <span className={recorrido.tipo}>{tipos[e.tipo]}</span>
-                <time dateTime={e.fecha}>{fechaLocal(e.fecha)}</time>
+              <div className={recorrido.tarjetaEvento}>
+                <div className={recorrido.cabecera}>
+                  <span className={recorrido.tipo}>{tipos[e.tipo]}</span>
+                  <time dateTime={e.fecha}>{fechaLocal(e.fecha)}</time>
+                </div>
+                <h3>{e.responsable}</h3>
+                {e.oficina && <p className={recorrido.meta}>{e.oficina}</p>}
+                {e.tipo === 'DELEGACION' ? (
+                  <>
+                    <p>
+                      Delegó a <strong>{e.descripcion}</strong>
+                    </p>
+                    <p className={recorrido.texto}>
+                      <strong>Indicaciones: </strong>
+                      {e.indicaciones || 'Sin indicaciones'}
+                    </p>
+                  </>
+                ) : (
+                  <p className={recorrido.texto}>{e.descripcion}</p>
+                )}
+                {e.tipo === 'CORRECCION' && (
+                  <dl className={recorrido.cambios}>
+                    <dt>Descripción anterior</dt>
+                    <dd>{e.anterior?.descripcion}</dd>
+                    <dt>Descripción corregida</dt>
+                    <dd>{e.posterior?.descripcion}</dd>
+                    <dt>PDF anterior</dt>
+                    <dd>{e.anterior?.pdf_nombre ?? 'Sin PDF'}</dd>
+                    <dt>PDF posterior</dt>
+                    <dd>{e.posterior?.pdf_nombre ?? 'Sin PDF'}</dd>
+                  </dl>
+                )}
+                {e.accion_id && consulta.datos?.acciones.find((a) => a.id === e.accion_id)?.pdf_nombre && (
+                  <button
+                    disabled={ocupado}
+                    className={styles.secundario}
+                    onClick={() => {
+                      const a = consulta.datos!.acciones.find((a) => a.id === e.accion_id)!;
+                      void abrir(a.id, a.pdf_nombre!);
+                    }}
+                  >
+                    Ver PDF vigente de la acción
+                  </button>
+                )}
               </div>
-              <h3>{e.responsable}</h3>
-              {e.oficina && <p className={recorrido.meta}>{e.oficina}</p>}
-              {e.tipo === 'DELEGACION' ? (
-                <>
-                  <p>
-                    Delegó a <strong>{e.descripcion}</strong>
-                  </p>
-                  <p className={recorrido.texto}>
-                    <strong>Indicaciones: </strong>
-                    {e.indicaciones || 'Sin indicaciones'}
-                  </p>
-                </>
-              ) : (
-                <p className={recorrido.texto}>{e.descripcion}</p>
-              )}
-              {e.tipo === 'CORRECCION' && (
-                <dl className={recorrido.cambios}>
-                  <dt>Descripción anterior</dt>
-                  <dd>{e.anterior?.descripcion}</dd>
-                  <dt>Descripción corregida</dt>
-                  <dd>{e.posterior?.descripcion}</dd>
-                  <dt>PDF anterior</dt>
-                  <dd>{e.anterior?.pdf_nombre ?? 'Sin PDF'}</dd>
-                  <dt>PDF posterior</dt>
-                  <dd>{e.posterior?.pdf_nombre ?? 'Sin PDF'}</dd>
-                </dl>
-              )}
-              {e.accion_id && consulta.datos?.acciones.find((a) => a.id === e.accion_id)?.pdf_nombre && (
-                <button
-                  disabled={ocupado}
-                  className={styles.secundario}
-                  onClick={() => {
-                    const a = consulta.datos!.acciones.find((a) => a.id === e.accion_id)!;
-                    void abrir(a.id, a.pdf_nombre!);
-                  }}
-                >
-                  Ver PDF vigente de la acción
-                </button>
-              )}
             </li>
           ))}
         </ol>
