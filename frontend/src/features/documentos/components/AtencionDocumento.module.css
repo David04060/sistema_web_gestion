@@ -1,53 +1,229 @@
-/* Recorrido vertical: etiquetas y texto complementan el color en ambos temas. */
-.recorrido {
-  list-style: none;
-  padding: 0 0 0 1.25rem;
-  margin: 1.5rem 0;
-  border-left: 2px solid var(--borde-control);
+/* Las columnas cambian según el espacio de la sección, incluso con la barra lateral abierta. */
+.seccion {
+  container-type: inline-size;
 }
+
+.recorrido {
+  --separacion: 1.75rem;
+  --separacion-columnas: var(--separacion);
+  --trazo: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: dense;
+  gap: var(--separacion) var(--separacion-columnas);
+  list-style: none;
+  padding: 0 0 0 1.375rem;
+  margin: 1.5rem 0 0;
+}
+
 .evento {
+  --acento: var(--info);
   position: relative;
-  margin: 0 0 1.25rem;
-  padding: 1.25rem;
+  display: grid;
+  min-width: 0;
+}
+
+.evento[data-tipo='DELEGACION'] {
+  --acento: var(--advertencia);
+}
+
+.evento[data-tipo='ACCION'] {
+  --acento: var(--exito);
+}
+
+.evento[data-tipo='CORRECCION'] {
+  --acento: var(--texto-secundario);
+}
+
+.evento::before,
+.evento:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.evento::before {
+  z-index: 1;
+  top: 1.375rem;
+  left: -1rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--superficie);
+  border-radius: 50%;
+  background: var(--acento);
+  box-shadow: 0 0 0 1px var(--acento);
+}
+
+.evento:not(:last-child)::after {
+  top: 1.375rem;
+  left: -1rem;
+  width: 0;
+  height: calc(100% + var(--separacion));
+  transform: translateX(-50%);
+  border-left: var(--trazo) solid var(--borde-control);
+}
+
+.tarjetaEvento {
+  align-self: start;
+  min-width: 0;
+  padding: 0.875rem 1rem 1rem;
   border: 1px solid var(--borde);
-  border-left: 4px solid var(--info);
+  border-top: 3px solid var(--acento);
   border-radius: var(--radio-control);
   background: var(--superficie);
   overflow-wrap: anywhere;
 }
-.evento::before {
-  content: '';
-  position: absolute;
-  left: -2rem;
-  top: 1.5rem;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background: var(--info);
-  border: 3px solid var(--superficie);
+
+.tarjetaEvento button {
+  max-width: 100%;
+  white-space: normal;
 }
-.evento[data-tipo='DELEGACION'] {
-  border-left-color: var(--advertencia);
+
+.tarjetaEvento > .meta {
+  margin-top: 0;
 }
-.evento[data-tipo='ACCION'] {
-  border-left-color: var(--exito);
+
+.tarjetaEvento > .cambios {
+  margin-bottom: 0.875rem;
 }
-.evento[data-tipo='CORRECCION'] {
-  border-left-color: var(--texto-secundario);
-  border-left-style: dashed;
+
+.tarjetaEvento > :last-child {
+  margin-bottom: 0;
 }
+
 .cabecera {
   display: flex;
-  gap: 0.75rem;
+  align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
   color: var(--texto-secundario);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
+
 .tipo {
-  font-weight: 600;
-  color: var(--texto);
+  color: var(--acento);
+  font-weight: 650;
 }
+
+.ayudaGiro {
+  display: none;
+}
+
+/* Las columnas explícitas y el flujo denso completan cada fila en el orden del DOM. */
+@container (min-width: 26rem) {
+  .ayudaGiro {
+    display: inline;
+  }
+
+  .recorrido {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 0.875rem;
+  }
+
+  .evento {
+    grid-column: var(--columna);
+    padding-top: 1.375rem;
+  }
+
+  .evento::before {
+    top: 0;
+    left: 50%;
+  }
+
+  .evento:not(:last-child)::after {
+    top: calc(var(--trazo) / -2);
+    left: 50%;
+    width: var(--ancho-trazo, calc(100% + var(--separacion-columnas)));
+    height: var(--alto-trazo, 0);
+    transform: scaleX(var(--sentido, 1));
+    transform-origin: left center;
+    border: 0 solid var(--borde-control);
+    border-top-width: var(--trazo);
+    border-right-width: var(--borde-giro, 0);
+    border-bottom-width: var(--borde-giro, 0);
+    border-radius: 0 var(--radio-giro, 0) var(--radio-giro, 0) 0;
+  }
+}
+
+/* En móviles anchos, se recupera espacio para el contenido sin reducir la letra. */
+@container (26rem <= width < 35rem) {
+  .recorrido {
+    --separacion-columnas: 0.875rem;
+  }
+
+  .tarjetaEvento {
+    padding-inline: 0.75rem;
+  }
+
+  .tarjetaEvento > .cambios {
+    padding-inline: 0.75rem;
+  }
+
+  .tarjetaEvento > button {
+    padding-inline: 0.625rem;
+  }
+}
+
+@container (26rem <= width < 53rem) {
+  .evento:nth-child(2n) {
+    --ancho-trazo: calc(50% + 0.75rem);
+    --alto-trazo: calc(100% + var(--separacion) + var(--trazo));
+    --borde-giro: var(--trazo);
+    --radio-giro: 0.625rem;
+  }
+
+  .evento:nth-child(4n + 1),
+  .evento:nth-child(4n) {
+    --columna: 1;
+  }
+
+  .evento:nth-child(4n + 2),
+  .evento:nth-child(4n + 3) {
+    --columna: 2;
+  }
+
+  .evento:nth-child(4n + 3),
+  .evento:nth-child(4n) {
+    --sentido: -1;
+  }
+}
+
+@container (min-width: 53rem) {
+  .evento:nth-child(3n) {
+    --ancho-trazo: calc(50% + 0.75rem);
+    --alto-trazo: calc(100% + var(--separacion) + var(--trazo));
+    --borde-giro: var(--trazo);
+    --radio-giro: 0.625rem;
+  }
+
+  .recorrido {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .evento:nth-child(6n + 1),
+  .evento:nth-child(6n) {
+    --columna: 1;
+  }
+
+  .evento:nth-child(6n + 2),
+  .evento:nth-child(6n + 5) {
+    --columna: 2;
+  }
+
+  .evento:nth-child(6n + 3),
+  .evento:nth-child(6n + 4) {
+    --columna: 3;
+  }
+
+  .evento:nth-child(6n + 4),
+  .evento:nth-child(6n + 5),
+  .evento:nth-child(6n) {
+    --sentido: -1;
+  }
+}
+
 .texto,
 .cambios dd {
   white-space: pre-wrap;
@@ -83,14 +259,6 @@
 .cambios dd {
   margin: 0 0 0.75rem;
 }
-@media (max-width: 600px) {
-  .evento {
-    padding: 0.85rem;
-  }
-  .recorrido {
-    padding-left: 0.85rem;
-  }
-  .evento::before {
-    left: -1.6rem;
-  }
+.cambios dd:last-child {
+  margin-bottom: 0;
 }
