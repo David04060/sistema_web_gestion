@@ -1,4 +1,4 @@
-/** Archivo: Muestra registros y decisiones por mes, con selector de serie y tabla de los mismos datos.
+/** Archivo: Compara los registros por mes y conserva su selector de periodo y tabla de datos.
  */
 import { useId, useState } from 'react';
 import {
@@ -7,8 +7,6 @@ import {
   CartesianGrid,
   Legend,
   LabelList,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,6 +23,7 @@ const mes = (valor: string) =>
     year: 'numeric',
     timeZone: 'America/Lima',
   }).format(new Date(valor + '-15T12:00:00Z'));
+const mesCorto = new Intl.DateTimeFormat('es-PE', { month: 'short', timeZone: 'America/Lima' });
 
 /** Recibe meses autorizados; alterna el periodo visible y conserva todos los meses en la tabla. */
 export function SerieMensual({ grupo }: { grupo: Grupo }) {
@@ -36,34 +35,8 @@ export function SerieMensual({ grupo }: { grupo: Grupo }) {
     sinRegistros = datos.length - activos.length;
   const inicio = datos.findIndex((m) => m.total > 0),
     fin = datos.findLastIndex((m) => m.total > 0);
-  const visibles = (completo ? datos : datos.slice(inicio, fin + 1)).map((m) => ({
-    ...m,
-    nombre: mes(m.mes),
-  }));
-  // Un solo mes se representa con barras: una línea sugeriría una evolución inexistente.
-  const columnas = activos.length === 1,
-    anulados = datos.some((m) => m.anulados > 0);
-  const contenido = (
-    <>
-      <CartesianGrid vertical={false} stroke="var(--borde)" strokeDasharray="3 4" />
-      <XAxis
-        dataKey="nombre"
-        tick={{ fill: 'var(--texto-secundario)', fontSize: 12 }}
-        axisLine={false}
-        tickLine={false}
-        minTickGap={24}
-      />
-      <YAxis
-        width={36}
-        allowDecimals={false}
-        tick={{ fill: 'var(--texto-secundario)', fontSize: 12 }}
-        axisLine={false}
-        tickLine={false}
-      />
-      <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--texto)' }} />
-      <Legend wrapperStyle={{ fontSize: 13, paddingTop: 16 }} />
-    </>
-  );
+  const visibles = completo ? datos : datos.slice(inicio, fin + 1);
+  const anulados = datos.some((m) => m.anulados > 0);
   return (
     <Panel
       amplio
@@ -82,7 +55,7 @@ export function SerieMensual({ grupo }: { grupo: Grupo }) {
       ) : (
         <>
           <div className={styles.filaPeriodo}>
-            <span>{columnas ? 'Actividad concentrada en un mes' : 'Evolución de los registros'}</span>
+            {activos.length === 1 && <span>Actividad concentrada en un mes</span>}
             <label htmlFor={id}>
               Periodo
               <select
@@ -97,80 +70,67 @@ export function SerieMensual({ grupo }: { grupo: Grupo }) {
           </div>
           <div className={styles.graficoTemporal}>
             <ResponsiveContainer width="100%" height="100%">
-              {columnas ? (
-                <BarChart
-                  aria-label="Registros por mes"
-                  data={visibles}
-                  accessibilityLayer
-                  margin={{ top: 12, right: 16, left: 0, bottom: 0 }}
+              <BarChart
+                aria-label="Registros por mes"
+                data={visibles}
+                accessibilityLayer
+                margin={{ top: 16, right: 8, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid vertical={false} stroke="var(--borde)" strokeDasharray="3 4" />
+                <XAxis
+                  dataKey="mes"
+                  tickFormatter={(valor: string) => mesCorto.format(new Date(valor + '-15T12:00:00Z'))}
+                  tick={{ fill: 'var(--texto-secundario)', fontSize: 12 }}
+                  axisLine={{ stroke: 'var(--borde-control)' }}
+                  tickLine={false}
+                  minTickGap={9}
+                />
+                <YAxis
+                  width="auto"
+                  allowDecimals={false}
+                  tick={{ fill: 'var(--texto-secundario)', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  itemStyle={{ color: 'var(--texto)' }}
+                  labelFormatter={(valor) => (typeof valor === 'string' ? mes(valor) : valor)}
+                  formatter={(valor) => numero(Number(valor))}
+                  cursor={{ fill: 'var(--superficie-secundaria)' }}
+                />
+                <Legend iconType="square" wrapperStyle={{ fontSize: 13, paddingTop: 8 }} />
+                <Bar
+                  dataKey="vigentes"
+                  name="Vigentes"
+                  stackId="registros"
+                  fill="var(--grafico-azul)"
+                  maxBarSize={72}
+                  radius={anulados ? 0 : [4, 4, 0, 0]}
+                  isAnimationActive={false}
                 >
-                  {contenido}
-                  <Bar
-                    dataKey="vigentes"
-                    name="Vigentes"
-                    fill="var(--grafico-azul)"
-                    maxBarSize={48}
-                    radius={[4, 4, 0, 0]}
-                    isAnimationActive={false}
-                  >
+                  {!anulados && visibles.length <= 6 && (
                     <LabelList
                       dataKey="vigentes"
                       position="top"
-                      offset={0}
+                      offset={3}
                       fill="var(--texto)"
                       fontSize={12}
                     />
-                  </Bar>
-                  {anulados && (
-                    <Bar
-                      dataKey="anulados"
-                      name="Anulados"
-                      fill="var(--grafico-anulado)"
-                      maxBarSize={48}
-                      isAnimationActive={false}
-                    >
-                      <LabelList
-                        dataKey="anulados"
-                        position="top"
-                        offset={0}
-                        fill="var(--texto)"
-                        fontSize={12}
-                      />
-                    </Bar>
                   )}
-                </BarChart>
-              ) : (
-                <LineChart
-                  aria-label="Registros por mes"
-                  data={visibles}
-                  accessibilityLayer
-                  margin={{ top: 12, right: 16, left: 0, bottom: 0 }}
-                >
-                  {contenido}
-                  <Line
-                    type="linear"
-                    dataKey="vigentes"
-                    name="Vigentes"
-                    stroke="var(--grafico-azul)"
-                    strokeWidth={3}
-                    dot={{ r: 4 }}
-                    activeDot={{ r: 6 }}
+                </Bar>
+                {anulados && (
+                  <Bar
+                    dataKey="anulados"
+                    name="Anulados"
+                    stackId="registros"
+                    fill="var(--grafico-anulado)"
+                    maxBarSize={72}
+                    radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
                   />
-                  {anulados && (
-                    <Line
-                      type="linear"
-                      dataKey="anulados"
-                      name="Anulados"
-                      stroke="var(--grafico-anulado)"
-                      strokeWidth={2}
-                      strokeDasharray="5 4"
-                      dot={{ r: 4 }}
-                      isAnimationActive={false}
-                    />
-                  )}
-                </LineChart>
-              )}
+                )}
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </>
