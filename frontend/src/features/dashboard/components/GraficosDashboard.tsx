@@ -30,6 +30,7 @@ function Documental({ grupo }: { grupo: Grupo }) {
         </div>
       ) : (
         <div className={styles.grid}>
+          <SerieMensual grupo={grupo} />
           <Distribucion
             datos={grupo.situaciones}
             total={grupo.total}
@@ -43,7 +44,6 @@ function Documental({ grupo }: { grupo: Grupo }) {
             titulo="Tipos documentales"
             detalle={`${numero(grupo.vigentes)} documentos vigentes · todo el historial`}
           />
-          <SerieMensual grupo={grupo} />
         </div>
       )}
     </section>

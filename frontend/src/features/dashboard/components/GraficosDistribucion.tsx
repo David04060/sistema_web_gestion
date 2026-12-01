@@ -3,17 +3,10 @@
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  LabelList,
   Pie,
   PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from 'recharts';
 import { etiquetas } from '../../../api/documental';
 import styles from './GraficosDashboard.module.css';
@@ -34,9 +27,9 @@ const colorSituacion: Record<string, string> = {
   PENDIENTE_DIRECCION: 'var(--grafico-oro)',
   DELEGADO: 'var(--grafico-terracota)',
   EN_MI_OFICINA: 'var(--grafico-verde)',
-  DELEGADO_POR_MI: 'var(--grafico-terracota)',
-  DELEGADO_A_MI: 'var(--grafico-neutro)',
-  GUARDADO_DIRECCION: 'var(--grafico-verde)',
+  DELEGADO_POR_MI: 'var(--grafico-violeta)',
+  DELEGADO_A_MI: 'var(--grafico-celeste)',
+  GUARDADO_DIRECCION: 'var(--grafico-rosa)',
   EN_MESA_DE_PARTES: 'var(--grafico-neutro)',
   ANULADO: 'var(--grafico-anulado)',
   Activas: 'var(--grafico-verde)',
@@ -117,7 +110,7 @@ export function Distribucion({
       ) : (
         <div className={styles.distribucion}>
           <div className={styles.anillo}>
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={196}>
               <PieChart accessibilityLayer aria-label={titulo}>
                 <Pie
                   data={entradas}
@@ -165,7 +158,7 @@ export function Distribucion({
   );
 }
 
-/** Compara categorías con colores estables y ofrece la tabla completa cuando el gráfico limita etiquetas. */
+/** Compara magnitudes desde cero y muestra el nombre, cantidad y porcentaje de cada categoría. */
 export function Barras({
   datos,
   total,
@@ -179,6 +172,7 @@ export function Barras({
   detalle: string;
   clase?: 'tipo' | 'rol';
 }) {
+  const maximo = datos.reduce((mayor, dato) => Math.max(mayor, dato.total), 1);
   return (
     <Panel
       titulo={titulo}
@@ -190,79 +184,26 @@ export function Barras({
         <p className={styles.vacio}>Sin datos para esta comparación.</p>
       ) : (
         <>
-          <div className={styles.grafico} style={{ height: Math.max(220, datos.length * 46 + 55) }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                aria-label={titulo}
-                data={datos}
-                layout="vertical"
-                margin={{ left: 0, right: 30, top: 8, bottom: 4 }}
-                accessibilityLayer
-              >
-                <CartesianGrid horizontal={false} stroke="var(--borde)" strokeDasharray="3 4" />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tick={{ fill: 'var(--texto-secundario)', fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="etiqueta"
-                  width={100}
-                  tick={({ x, y, payload }) => (
-                    <g transform={`translate(${x},${y})`} aria-label={String(payload.value)}>
-                      <title>{String(payload.value)}</title>
-                      <rect
-                        x={-90}
-                        y={-4}
-                        width={8}
-                        height={8}
-                        rx={2}
-                        fill={colorCategoria(String(payload.value), clase)}
-                      />
-                      <text
-                        x={-76}
-                        y={0}
-                        dominantBaseline="central"
-                        fill="var(--texto-secundario)"
-                        fontSize={12}
-                      >
-                        {String(payload.value).length > 12
-                          ? String(payload.value).slice(0, 11) + '…'
-                          : String(payload.value)}
-                      </text>
-                    </g>
-                  )}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: 'var(--superficie-secundaria)' }}
-                  contentStyle={tooltipStyle}
-                  itemStyle={{ color: 'var(--texto)' }}
-                  formatter={(valor) => [
-                    `${numero(Number(valor))} · ${porcentaje(Number(valor), total)} %`,
-                    'Cantidad',
-                  ]}
-                />
-                <Bar
-                  dataKey="total"
-                  name="Cantidad"
-                  radius={[0, 4, 4, 0]}
-                  maxBarSize={24}
-                  isAnimationActive={false}
-                  fill="var(--grafico-azul)"
-                >
-                  {datos.map((d) => (
-                    <Cell key={d.etiqueta} fill={colorCategoria(d.etiqueta, clase)} />
-                  ))}
-                  <LabelList dataKey="total" position="right" fill="var(--texto)" fontSize={13} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ul className={styles.barras} role="list" aria-label={titulo}>
+            {datos.map((d) => (
+              <li key={d.etiqueta}>
+                <div className={styles.etiquetaBarra}>
+                  <span>{d.etiqueta}</span>
+                  <strong>
+                    {numero(d.total)} <small>· {porcentaje(d.total, total)} %</small>
+                  </strong>
+                </div>
+                <div className={styles.pistaBarra} aria-hidden="true">
+                  <span
+                    style={{
+                      width: (d.total / maximo) * 100 + '%',
+                      background: colorCategoria(d.etiqueta, clase),
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
           <details className={styles.tablaDatos}>
             <summary>Ver cantidades y porcentajes</summary>
             <table>

@@ -169,13 +169,29 @@ y auditoría; cambiar una contraseña o actividad invalida sesiones anteriores.
 
 `DashboardPage.tsx` recibe los agregados de `dashboard.documental.ts`.
 `GraficosDashboard.tsx` elige el alcance, `GraficosDistribucion.tsx` presenta distribuciones
-y barras, y `SerieMensual.tsx` muestra meses. Las tablas utilizan las mismas cifras del gráfico.
+y barras, y `SerieMensual.tsx` compara los registros mes a mes con barras verticales. Cada
+barra distingue vigentes y anulados cuando el ámbito incluye ambos. El selector permite
+ver el tramo con actividad o todos los meses del periodo. La tabla mensual conserva el
+detalle completo.
+
+Los indicadores compactos enlazan al listado por situación. El anillo muestra el total
+del ámbito y la proporción de cada situación actual. Las barras horizontales comparan los
+documentos vigentes por el nombre histórico de su tipo, con nombre completo, cantidad y
+porcentaje. La lista de documentos recientes, cuando está disponible para el perfil,
+muestra el código, el asunto, la situación actual y la fecha de registro.
 
 ## Acciones realizadas y recorrido
 
 Cada destinatario registrado agrega acciones independientes con descripción obligatoria y un PDF opcional de hasta 15 MiB. Usuario, oficina si existe y fecha/hora son automáticos. Solo el autor corrige su acción, con control de revisión; la corrección no crea otra acción y conserva antes/después en la auditoría existente.
 
 Dirección y los destinatarios consultan un recorrido cronológico con registro inicial, delegaciones, acciones y correcciones diferenciadas. Los PDF de las acciones se abren con el visor existente mediante lectura autorizada. Esos archivos son independientes del PDF principal. La preparación durable, validación R2 y cola de limpieza evitan vínculos a archivos no confirmados y permiten recuperar fallos.
+
+En el detalle del documento, «Recorrido documental» presenta cada evento como texto abierto
+junto a un marcador con icono y etiqueta. En pantallas amplias, las flechas guían la lectura
+desde la izquierda y el trazado gira en cada fila. El texto alterna arriba y abajo de la
+línea. En pantallas estrechas, los marcadores se conectan en vertical y la información queda
+a su derecha. Cada hito conserva la fecha y hora, el responsable y los datos disponibles,
+incluidas las indicaciones y el acceso al PDF vigente de la acción cuando corresponde.
 
 El buscador de documento de origen incluye exclusivamente registros propios y delegados al usuario, aunque haya vuelto a delegarlos. Cada relacionado conserva sus permisos; el origen directo y el origen del grupo se distinguen visualmente cuando son visibles. Registrar un relacionado no altera el origen ni agrega eventos al recorrido.
 

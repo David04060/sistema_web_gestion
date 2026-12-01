@@ -33,8 +33,10 @@
   align-items: stretch;
 }
 .panel {
+  --grafico-violeta: light-dark(#7453a5, #c8a4ff);
+  --grafico-rosa: light-dark(#9b4f76, #f5a8d1);
   min-width: 0;
-  padding: 24px;
+  padding: 20px;
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -48,7 +50,7 @@
 .ayuda {
   color: var(--texto-secundario);
   font-size: 0.8125rem;
-  margin: 6px 0 20px;
+  margin: 6px 0 16px;
 }
 .amplio {
   grid-column: 1/-1;
@@ -61,11 +63,11 @@
   flex-wrap: wrap;
 }
 .anillo {
-  width: 210px;
+  width: 196px;
   max-width: 100%;
   position: relative;
   margin: auto;
-  flex: 0 1 210px;
+  flex: 0 1 196px;
 }
 .centro {
   position: absolute;
@@ -89,7 +91,7 @@
   list-style: none;
   padding: 0;
   margin: 0;
-  flex: 1 1 150px;
+  flex: 1 1 155px;
   display: grid;
   gap: 14px;
 }
@@ -119,8 +121,47 @@
   color: var(--texto-secundario);
   font-weight: 400;
 }
+/* Barras sobre una escala común, con etiquetas que pueden ocupar varias líneas. */
+.barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.etiquetaBarra {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 5px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.etiquetaBarra span {
+  flex: 1 1 10rem;
+}
+.etiquetaBarra strong {
+  font-weight: 600;
+}
+.etiquetaBarra small {
+  color: var(--texto-secundario);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.pistaBarra {
+  height: 0.625rem;
+  background: var(--superficie-secundaria);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pistaBarra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
 /* Serie temporal y selección de periodo. */
-.grafico,
 .graficoTemporal {
   width: 100%;
   min-width: 0;
@@ -144,6 +185,7 @@
 .filaPeriodo label {
   display: flex;
   align-items: center;
+  margin-inline-start: auto;
   gap: 8px;
   font-size: 0.8125rem;
 }
@@ -247,15 +289,6 @@
 .vacio h3,
 .vacio p {
   margin: 6px 0;
-}
-@media (max-width: 1150px) {
-  .distribucion {
-    justify-content: center;
-  }
-  .leyenda {
-    flex-basis: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 650px) {
   .grid {

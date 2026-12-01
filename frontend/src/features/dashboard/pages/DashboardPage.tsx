@@ -98,7 +98,7 @@ export function DashboardPage(_props: { usuario?: Usuario } = {}) {
                 <div className={panel.resumen}>
                   {estados.map((s) => (
                     <Link
-                      className={styles.indicador}
+                      className={`${styles.indicador} ${panel.indicador}`}
                       style={{ borderTopColor: acentos[s.situacion] }}
                       key={s.situacion}
                       to={'/documentos?situacion=' + s.situacion}
@@ -126,8 +126,9 @@ export function DashboardPage(_props: { usuario?: Usuario } = {}) {
                         <Link to={'/documentos/' + d.id}>{d.codigo_visible}</Link>
                         <TextoExpandible texto={d.asunto} />
                       </div>
-                      <span>
-                        {etiquetas[d.situacion]} · {fechaLocal(d.creado_en)}
+                      <span className={panel.metaReciente}>
+                        <span className={panel.situacion}>{etiquetas[d.situacion]}</span>
+                        <time dateTime={d.creado_en}>{fechaLocal(d.creado_en)}</time>
                       </span>
                     </li>
                   ))}

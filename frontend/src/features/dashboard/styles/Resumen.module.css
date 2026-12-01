@@ -4,8 +4,28 @@
 .resumen {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
-  margin-bottom: 28px;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.resumen .indicador {
+  align-content: start;
+  padding: 14px 16px;
+  gap: 5px;
+}
+.indicador strong {
+  font-size: 1.875rem;
+}
+.metaReciente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--texto-secundario);
+}
+.situacion {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radio-control);
+  background: var(--superficie-secundaria);
 }
 .titulo {
   font-size: 1.125rem;
@@ -17,13 +37,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
-  .resumen > a {
-    padding: 16px 14px;
+  .resumen .indicador {
+    padding: 12px;
   }
   .resumen > a span {
     font-size: 0.8125rem;
-  }
-  .resumen > a strong {
-    font-size: 2rem;
   }
 }

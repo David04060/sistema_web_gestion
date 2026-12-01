@@ -20,6 +20,12 @@ const tipos = {
   ACCION: 'Acción realizada',
   CORRECCION: 'Corrección de acción',
 };
+const iconos = {
+  REGISTRO: 'M12 7v10M7 12h10',
+  DELEGACION: 'M7 12h10m-4-4 4 4-4 4',
+  ACCION: 'm7 12 3 3 7-7',
+  CORRECCION: 'm8 13-1 4 4-1 6-6-3-3z',
+};
 export function AtencionDocumento({
   token,
   id,
@@ -234,7 +240,7 @@ export function AtencionDocumento({
           </section>
         )}
       </section>
-      <section className={`${styles.tarjeta} ${recorrido.seccion}`}>
+      <section className={recorrido.seccion}>
         <h2>Recorrido documental</h2>
         <p>
           Sigue los hitos desde el registro inicial.
@@ -243,7 +249,12 @@ export function AtencionDocumento({
         <ol className={recorrido.recorrido} role="list">
           {consulta.datos?.eventos.map((e) => (
             <li key={e.id} className={recorrido.evento} data-tipo={e.tipo}>
-              <div className={recorrido.tarjetaEvento}>
+              <span className={recorrido.direccion} aria-hidden="true" />
+              <svg className={recorrido.marcador} viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="11" />
+                <path d={iconos[e.tipo]} />
+              </svg>
+              <div className={recorrido.contenidoEvento}>
                 <div className={recorrido.cabecera}>
                   <span className={recorrido.tipo}>{tipos[e.tipo]}</span>
                   <time dateTime={e.fecha}>{fechaLocal(e.fecha)}</time>
@@ -278,7 +289,7 @@ export function AtencionDocumento({
                 {e.accion_id && consulta.datos?.acciones.find((a) => a.id === e.accion_id)?.pdf_nombre && (
                   <button
                     disabled={ocupado}
-                    className={styles.secundario}
+                    className={recorrido.enlacePdf}
                     onClick={() => {
                       const a = consulta.datos!.acciones.find((a) => a.id === e.accion_id)!;
                       void abrir(a.id, a.pdf_nombre!);
