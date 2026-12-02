@@ -20,7 +20,9 @@ export function DocumentosListaPage() {
   const situaciones = situacionCuenta.options.filter((s) =>
     usuario.rol === 'Usuario'
       ? ['EN_MI_OFICINA', 'DELEGADO', 'DELEGADO_POR_MI', 'DELEGADO_A_MI'].includes(s)
-      : s !== 'ANULADO' || usuario.rol === 'Superadministrador',
+      : (s !== 'ANULADO' || usuario.rol === 'Superadministrador') &&
+        (s !== 'RECIBIDOS_DIRECCION' || usuario.rol === 'Director(a)') &&
+        (s !== 'DELEGADO_A_MI' || usuario.rol !== 'Director(a)'),
   );
   const situacionUrl = url.get('situacion');
   const incompatible = situacionUrl !== null && !situaciones.some((s) => s === situacionUrl);
@@ -249,7 +251,9 @@ export function DocumentosListaPage() {
                       )}
                     </td>
                     <td data-label="Situación">
-                      {etiquetas[d.situacion_cuenta ?? d.situacion]}
+                      {d.remitido_a_direccion && d.situacion === 'PENDIENTE_DIRECCION'
+                        ? 'Remitido a Dirección'
+                        : etiquetas[d.situacion_cuenta ?? d.situacion]}
                       {d.delegacion_actual && (
                         <div>De {d.delegacion_actual.actor} a {d.delegacion_actual.destinatario}</div>
                       )}

@@ -5,6 +5,7 @@ import { autenticarToken } from '../modules/auth/auth.service.js';
 import type { UsuarioAuth } from '../modules/auth/auth.types.js';
 export interface RequestAutenticada extends Request {
   usuario?: UsuarioAuth;
+  sesionId?: string;
 }
 /** Exige Bearer y delega la verificación criptográfica y del usuario al servicio de autenticación. */
 export async function requiereAuth(
@@ -21,7 +22,9 @@ export async function requiereAuth(
   }
   try {
     const token = autorizacion.slice(7);
-    req.usuario = await autenticarToken(token);
+    const { usuario, sesionId } = await autenticarToken(token);
+    req.usuario = usuario;
+    req.sesionId = sesionId;
     next();
   } catch (error) {
     if (

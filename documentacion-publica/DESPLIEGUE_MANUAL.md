@@ -44,7 +44,7 @@ Las pruebas backend necesitan también los binarios de servidor PostgreSQL para 
    psql -X -W -v ON_ERROR_STOP=1 -f database/instalar.sql
    ```
 
-   Usar el hostname completo entregado por Neon. psql pide la contraseña. No pegar el instalador en SQL Editor: contiene directivas de psql. El instalador ya contiene la estructura vigente; no necesita migraciones adicionales.
+   Usar el hostname completo entregado por Neon. psql pide la contraseña. El instalador requiere psql para resolver las inclusiones y prepara el esquema base.
 
 4. Abrir `psql -X -W -v ON_ERROR_STOP=1` con ese mismo propietario. Crear el rol de aplicación por SQL y asignar contraseña con el comando interactivo `\password`:
 
@@ -60,7 +60,7 @@ Las pruebas backend necesitan también los binarios de servidor PostgreSQL para 
 
    Estos permisos permiten las operaciones de la API; los triggers mantienen la integridad y la historia. La cuenta de conexión es exclusiva del backend, que aplica autorización por usuario. No otorgar propiedad del esquema ni usar el propietario de mantenimiento como `DATABASE_URL` de Render. Si una migración crea objetos nuevos, revisar y conceder sus permisos explícitamente.
 
-5. Comprobar tablas y catálogos con [la guía SQL](../database/README.md) y crear el primer Superadministrador con [Cuentas iniciales](../database/CUENTAS_MANUALES.md).
+5. Aplicar `database/changes/020-auditoria-accesos-delegaciones-paralelas.sql` con el propietario, después de los permisos iniciales y antes de arrancar la API. La migración reserva las tablas de auditoría al propietario y concede al rol de aplicación la ejecución de las funciones correspondientes. Comprobar tablas y catálogos con [la guía SQL](../database/README.md) y crear el primer Superadministrador con [Cuentas iniciales](../database/CUENTAS_MANUALES.md).
 6. Preparar la URL de aplicación, codificando caracteres reservados de la contraseña:
 
    ```text

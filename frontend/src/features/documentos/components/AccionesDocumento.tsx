@@ -6,7 +6,7 @@ import { api, type DocumentoActual, type UbicacionElegible } from '../../../api/
 import { ApiError } from '../../../api/client';
 import { useConsulta } from '../../../hooks/useConsulta';
 import { EstadoCarga } from '../../../components/ui/EstadoCarga';
-import { DestinoDocumental, destinoVacio, datosDestino } from './DestinoDocumental';
+import { DestinosDelegacion, destinosIniciales, datosDestinos } from './DestinosDelegacion';
 import { SelectorUbicacion } from './SelectorUbicacion';
 import styles from '../../../components/ui/Admin.module.css';
 /** Envía solo acciones concedidas por el servidor; la revisión protege contra escrituras concurrentes. */
@@ -21,7 +21,7 @@ export function AccionesDocumento({
 }) {
   const grupoAcciones = useId();
   const navegar = useNavigate(),
-    [destino, setDestino] = useState(destinoVacio),
+    [destinos, setDestinos] = useState(destinosIniciales),
     [unidad, setUnidad] = useState<UbicacionElegible | null>(null),
     [motivo, setMotivo] = useState(''),
     [error, setError] = useState(''),
@@ -47,7 +47,7 @@ export function AccionesDocumento({
       if (tipo === 'delegar') {
         const resultado = await api.delegar(token, d.id, {
           revision: d.revision,
-          ...datosDestino(destino),
+          destinos: datosDestinos(destinos),
         });
         actualizar(resultado.documento, 'Delegación confirmada correctamente.');
         return;
@@ -87,7 +87,7 @@ export function AccionesDocumento({
         <section className={styles.aviso} aria-label="Confirmar acción documental">
           <p>
             {confirmacion === 'delegar'
-              ? '¿Confirmar la delegación a la persona seleccionada?'
+              ? '¿Confirmar los encargos para ' + (destinos.length === 1 ? 'una persona' : destinos.length + ' personas') + '?'
               : '¿Anular este registro? Se conservará su historia y solo podrá consultarlo Superadministración.'}
           </p>
           <div className={styles.acciones}>
@@ -125,15 +125,9 @@ export function AccionesDocumento({
               void ejecutar('delegar');
             }}
           >
-            <fieldset className={styles.grupoDestino} disabled={ocupado || confirmacion !== null}>
-              <DestinoDocumental
-                token={token}
-                valor={destino}
-                cambiar={setDestino}
-                opciones={opciones.datos}
-              />
-            </fieldset>
-            <button className={styles.boton} disabled={ocupado}>
+            <DestinosDelegacion token={token} filas={destinos} cambiar={setDestinos}
+              opciones={opciones.datos} deshabilitado={ocupado || confirmacion !== null} />
+            <button className={styles.boton} disabled={ocupado || confirmacion !== null}>
               {ocupado ? 'Procesando…' : 'Confirmar delegación'}
             </button>
           </form>

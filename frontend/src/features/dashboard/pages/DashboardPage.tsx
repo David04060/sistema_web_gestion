@@ -20,6 +20,7 @@ const acentos: Record<string, string> = {
   EN_MI_OFICINA: 'var(--indicador-verde)',
   DELEGADO_POR_MI: 'var(--indicador-terracota)',
   DELEGADO_A_MI: 'var(--indicador-neutro)',
+  RECIBIDOS_DIRECCION: 'var(--indicador-neutro)',
   GUARDADO_DIRECCION: 'var(--indicador-verde)',
   PENDIENTE_DIRECCION: 'var(--indicador-oro)',
   PERSONAL: 'var(--indicador-azul)',

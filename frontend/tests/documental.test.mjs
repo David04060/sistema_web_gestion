@@ -26,6 +26,7 @@ const result = await build({
             'src/lib/perfiles.ts',
             'src/lib/historialDocumental.ts',
             'src/features/documentos/components/DestinoDocumental.tsx',
+            'src/features/documentos/components/DestinosDelegacion.tsx',
             'src/features/documentos/components/ControlesPdf.tsx',
           ]
             .map((p) => `export * from '${process.cwd().replaceAll('\\', '/')}/${p}';`)
@@ -96,6 +97,18 @@ test('Oficina de delegación: excluye únicamente la propia y conserva todas y o
       assert.equal(html.includes(`<option value="${o.id}">`), o.id !== oficina_actual_id);
   }
 });
+test('Delegación paralela renderiza campos y controles independientes para cada destinatario', () => {
+  const filas = [
+    { fila: 1, destino: { ...m.destinoVacio, modo: 'manual', nombre: 'Persona uno', observaciones: 'Revisar' } },
+    { fila: 2, destino: { ...m.destinoVacio, modo: 'manual', nombre: 'Persona dos', observaciones: 'Responder' } },
+  ];
+  const html = renderToStaticMarkup(createElement(m.DestinosDelegacion, {
+    token: 'token-sintetico', opciones, filas, cambiar() {},
+  }));
+  for (const frase of ['Destinatario 1', 'Destinatario 2', 'Revisar', 'Responder', 'Añadir destinatario'])
+    assert.ok(html.includes(frase));
+  assert.deepEqual(m.datosDestinos(filas).map((d) => d.observaciones), ['Revisar', 'Responder']);
+});
 test('Los contratos documentales nuevos conservan bigint como texto y exigen capacidades backend', () => {
   assert.equal(m.documentoSchema.parse(doc).id, doc.id);
   assert.equal(m.documentoSchema.safeParse({ ...doc, tipo_id: 123 }).success, false);
@@ -122,6 +135,11 @@ test('Cinco perfiles: Administrador sin documentos y navegación sin circuitos r
   }
   assert.ok(!m.enlacesPerfil('Administrador', null).some((e) => e.ruta === '/documentos'));
   assert.ok(m.enlacesPerfil('Superadministrador', null).some((e) => e.ruta === '/documentos'));
+  for (const rol of m.perfiles) {
+    assert.equal(m.enlacesPerfil(rol, null).some((e) => e.ruta === '/auditoria-accesos'),
+      rol === 'Superadministrador');
+  }
+  assert.equal(m.etiquetas.RECIBIDOS_DIRECCION, 'Recibidos');
   assert.ok(m.enlacesPerfil('Usuario', '2').some((e) => e.ruta === '/ubicaciones'));
   assert.ok(!m.enlacesPerfil('Usuario', null).some((e) => e.ruta === '/ubicaciones'));
   assert.ok(m.enlacesPerfil('Usuario', null).some((e) => e.ruta === '/tipos-documentales'));

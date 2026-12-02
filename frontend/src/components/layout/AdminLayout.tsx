@@ -109,13 +109,14 @@ export function AdminLayout() {
               <strong>{usuario.nombre}</strong>
               <small>{usuario.rol}</small>
             </div>
-            <button type="button" onClick={auth.cerrarSesion}>
+            <button type="button" disabled={auth.cargando} onClick={() => void auth.cerrarSesion()}>
               <Icono nombre="salir" tamano={17} />
               <span>Cerrar sesión</span>
             </button>
           </div>
         </header>
         <div id="contenido-principal" tabIndex={-1} className={styles.contenido}>
+          {auth.error && <p role="alert">{auth.error}</p>}
           <ErrorRuta ruta={location.pathname}>
             <Suspense fallback={<CargaRuta />}>
               <Outlet />

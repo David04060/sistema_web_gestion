@@ -19,10 +19,12 @@ export function enlacesPerfil(rol: string, oficina: string | null) {
   const resultado: Array<{
     ruta: string;
     titulo: string;
-    icono: 'panel' | 'documentos' | 'tipos' | 'ubicaciones' | 'usuarios' | 'roles' | 'oficinas';
+    icono: 'panel' | 'documentos' | 'tipos' | 'ubicaciones' | 'usuarios' | 'roles' | 'oficinas' | 'seguridad';
   }> = [...enlaces];
   if (rolesDocumentales.includes(rol))
     resultado.push({ ruta: '/documentos', titulo: 'Documentos', icono: 'documentos' });
+  if (rol === 'Superadministrador')
+    resultado.push({ ruta: '/auditoria-accesos', titulo: 'Auditoría de accesos', icono: 'seguridad' });
   if (rolesRegistro.includes(rol))
     resultado.push({ ruta: '/tipos-documentales', titulo: 'Tipos documentales', icono: 'tipos' });
   if (esAdministracion(rol) || oficina)

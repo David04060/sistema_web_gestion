@@ -3,15 +3,18 @@
 import { app } from './app.js';
 import { env } from './config/env.js';
 import { iniciarMantenimientoPdf } from './modules/documentos-pdf/pdf.maintenance.js';
+import { iniciarMantenimientoSesiones } from './modules/auth/auditoria-accesos.js';
 import { verificarBaseDatos, cerrarBaseDatos } from './config/database.js';
 /** Verifica la base antes de escuchar y registra un apagado ordenado de HTTP y PostgreSQL. */
 async function iniciarServidor(): Promise<void> {
   await verificarBaseDatos();
   const detenerMantenimientoPdf = iniciarMantenimientoPdf();
+  const detenerMantenimientoSesiones = iniciarMantenimientoSesiones();
   const servidor = app.listen(env.PORT, '0.0.0.0', () => {
     console.log(`Backend ejecutándose en http://localhost:${env.PORT}`);
   });
   servidor.on('error', () => {
+    detenerMantenimientoSesiones();
     console.error('No se pudo abrir el puerto HTTP del backend.');
     void cerrarBaseDatos()
       .catch(() => {
@@ -30,6 +33,7 @@ async function iniciarServidor(): Promise<void> {
     if (cerrando) return;
     cerrando = true;
     detenerMantenimientoPdf();
+    detenerMantenimientoSesiones();
     console.log('Cerrando servidor...');
     servidor.close(async (error) => {
       if (error) {

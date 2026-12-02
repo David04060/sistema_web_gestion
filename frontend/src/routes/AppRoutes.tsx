@@ -12,6 +12,9 @@ import styles from '../components/ui/Admin.module.css';
 const Dashboard = lazy(() =>
   import('../features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
+const AuditoriaAccesos = lazy(() =>
+  import('../features/auth/pages/AuditoriaAccesosPage').then((m) => ({ default: m.AuditoriaAccesosPage })),
+);
 const Documentos = lazy(() =>
   import('../features/documentos/pages/DocumentosListaPage').then((m) => ({
     default: m.DocumentosListaPage,
@@ -82,7 +85,7 @@ function EstadoSesion() {
             <h1>No se pudo verificar la sesión</h1>
             <p role="alert">{auth.error}</p>
             <button onClick={() => void auth.recuperar()}>Reintentar</button>
-            <button onClick={auth.cerrarSesion}>Volver al login</button>
+            <button onClick={() => void auth.cerrarSesion()}>Volver al login</button>
           </>
         ) : (
           <p role="status">Verificando tu sesión…</p>
@@ -155,6 +158,9 @@ export function AppRoutes() {
             <Route element={<RutaPrivada />}>
               <Route element={<AdminLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route element={<Permitidos roles={['Superadministrador']} />}>
+                  <Route path="/auditoria-accesos" element={<AuditoriaAccesos />} />
+                </Route>
                 <Route element={<Permitidos roles={rolesDocumentales} />}>
                   <Route path="/documentos" element={<Documentos />} />
                   <Route path="/documentos/:id" element={<Detalle />} />

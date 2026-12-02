@@ -10,7 +10,7 @@ import {
   type OpcionesActuales,
   type UbicacionElegible,
 } from '../../../api/documental';
-import { DestinoDocumental, datosDestino, destinoVacio } from './DestinoDocumental';
+import { DestinosDelegacion, datosDestinos, destinosIniciales } from './DestinosDelegacion';
 import { SelectorUbicacion } from './SelectorUbicacion';
 import { ArchivoPdf } from './ArchivoPdf';
 import { clientePdf, comprobarSeleccion, subirPdf } from '../api/pdf.api';
@@ -42,7 +42,7 @@ export function FormularioDocumento({
   const grupoAcciones = useId();
   const enviando = useRef(false);
   const [delegar, setDelegar] = useState(false);
-  const [destino, setDestino] = useState(destinoVacio);
+  const [destinos, setDestinos] = useState(destinosIniciales);
   const [ubicacion, setUbicacion] = useState<UbicacionElegible | null>(null);
   const [datos, setDatos] = useState({
     tipo_id: inicial?.tipo_id ?? '',
@@ -85,7 +85,7 @@ export function FormularioDocumento({
           : await api.registrar(token, {
               ...contenido,
               tipo_id: datos.tipo_id,
-              ...(delegar ? { destino: datosDestino(destino) } : {}),
+              ...(delegar ? { destinos: datosDestinos(destinos) } : {}),
               clasificacion: datos.clasificacion,
               conservar_en_mesa: conservarEnMesa,
               ...(ubicable && ubicacion ? { unidad_id: ubicacion.id } : {}),
@@ -204,7 +204,7 @@ export function FormularioDocumento({
                     setUbicacion(null);
                   }}
                 >
-                  <option value="direccion">Pendiente de decisión de Dirección</option>
+                  <option value="direccion">Remitir a Dirección</option>
                   <option value="mesa">Conservar en Mesa de Partes</option>
                 </select>
               </label>
@@ -229,7 +229,8 @@ export function FormularioDocumento({
               >
                 <summary>Delegar</summary>
                 {delegar && (
-                  <DestinoDocumental token={token} valor={destino} cambiar={setDestino} opciones={opciones} />
+                  <DestinosDelegacion token={token} filas={destinos} cambiar={setDestinos}
+                    opciones={opciones} deshabilitado={ocupado} />
                 )}
               </details>
             )}

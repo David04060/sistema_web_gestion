@@ -13,6 +13,32 @@ import {
   preparar,
 } from './helpers/session.mjs';
 
+test('El cierre manual confirma en el servidor y la expiración solo limpia el cliente', async () => {
+  let llamadas = 0;
+  let permitir = false;
+  const logout = async () => {
+    llamadas++;
+    if (!permitir) throw Error('Red no disponible');
+    return { cerrado: true };
+  };
+  const token = jwt(base / 1000 + 3600);
+  const f = preparar({ token, logout });
+  await f.session.recuperar();
+  await f.session.cerrarSesion();
+  assert.equal(f.session.getSnapshot().estado, 'autenticado');
+  assert.equal(f.session.getSnapshot().error, 'Red no disponible');
+  permitir = true;
+  await f.session.cerrarSesion();
+  assert.equal(f.token, null);
+  assert.equal(f.session.getSnapshot().estado, 'anonimo');
+  const vencida = preparar({ token, logout });
+  await vencida.session.recuperar();
+  vencida.avanzar(3600000);
+  vencida.ejecutar();
+  assert.equal(vencida.token, null);
+  assert.equal(llamadas, 2);
+});
+
 test('Foco repetido limita /me durante 30 s, comprueba exp y no desmonta la sesión válida', async () => {
   let completar;
   let diferir = false;

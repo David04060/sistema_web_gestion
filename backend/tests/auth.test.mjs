@@ -142,7 +142,10 @@ test('Regresiones de autenticación, criptografía y HTTP con repositorio simula
       assert.equal('contrasena_hash' in body.usuario, false);
       assert.equal('version_autenticacion' in body.usuario, false);
       assert.equal('activo' in body.usuario, false);
-      assert.deepEqual(consultas.at(-1).parametros, ['prueba']);
+      assert.deepEqual(consultas.at(-2).parametros, ['prueba']);
+      assert.match(consultas.at(-1).sql, /auditoria_registrar_ingreso/);
+      assert.deepEqual(consultas.at(-1).parametros.slice(0, 2), ['PRUEBA', usuario.id]);
+      assert.ok(!consultas.at(-1).parametros.includes('Clave-local-123'));
     });
     await t.test('login ausente, inactivo o incorrecto devuelve el mismo 401', async () => {
       for (const fila of [null, { ...usuario, activo: false }, usuario]) {
@@ -156,7 +159,8 @@ test('Regresiones de autenticación, criptografía y HTTP con repositorio simula
     await t.test('identificador SQL permanece en el parámetro y no se interpola', async () => {
       await login({ identificador: "x' OR 1=1 --", contrasena: 'incorrecta' });
       assert.equal(consultas.at(-1).sql.includes("x' OR 1=1 --"), false);
-      assert.deepEqual(consultas.at(-1).parametros, ["x' or 1=1 --"]);
+      assert.deepEqual(consultas.at(-2).parametros, ["x' or 1=1 --"]);
+      assert.deepEqual(consultas.at(-1).parametros, ["x' OR 1=1 --", usuario.id, null, null]);
     });
     await t.test('/me: exige Bearer y no consulta PostgreSQL con token inválido', async () => {
       const cantidad = consultas.length;
@@ -185,6 +189,7 @@ test('Regresiones de autenticación, criptografía y HTTP con repositorio simula
       registro = usuario;
     });
     await t.test('error de repositorio devuelve 500 genérico sin SQL/credenciales', async () => {
+      const simulada = pool.query;
       pool.query =
         /**
          * Sustituye el repositorio por consultas controladas del caso para comprobar contratos sin escrituras
@@ -198,6 +203,7 @@ test('Regresiones de autenticación, criptografía y HTTP con repositorio simula
       });
       assert.equal(res.status, 500);
       assert.deepEqual(await res.json(), { error: 'Error interno del servidor' });
+      pool.query = simulada;
     });
     await t.test('middleware de roles diferencia 401/403 y permite el autorizado', () => {
       for (const [u, esperado] of [

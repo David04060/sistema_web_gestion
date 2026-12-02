@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { build } from 'vite';
 /** Verifica el grafo generado, no la forma textual de los imports de React. */
 test('El build deja las pantallas administrativas fuera de la descarga inicial', async () => {
-  const resultado = await build({ logLevel: 'silent', build: { write: false } });
+  const resultado = await build({ configLoader: 'native', logLevel: 'silent', build: { write: false } });
   const chunks = (Array.isArray(resultado) ? resultado : [resultado])
     .flatMap((r) => r.output)
     .filter((c) => c.type === 'chunk');
@@ -48,6 +48,7 @@ test('El build deja las pantallas administrativas fuera de la descarga inicial',
       `${modulo} no emitido`,
     );
   }
+  assert.ok(!modulosIniciales.some((n) => n.endsWith('/AuditoriaAccesosPage.tsx')));
   assert.ok(Buffer.byteLength(inicial.code) < 500000, 'El chunk de entrada vuelve a superar 500 kB');
   const codigoActivo = chunks.map((c) => c.code).join('\n');
   assert.ok(

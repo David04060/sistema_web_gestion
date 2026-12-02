@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { limpiarObjetosPdf } from './pdf.limpieza.js';
 import { limpiarRetencionesPdf } from './pdf.retencion.js';
+import { registrarAccesoDocumental } from '../documentos/accesos.documentales.js';
 import { operacion, documento, permisos, type Actor, type Registro } from '../../shared/documental/nucleo.js';
 import { HttpError } from '../../shared/http/HttpError.js';
 import { crearAlmacenR2, prefijoPdf, type AlmacenPdf } from './pdf.storage.js';
@@ -164,7 +165,9 @@ export function pdfDocumental(almacen: () => AlmacenPdf = crearAlmacenR2) {
       ).rows[0];
       if (!p) throw new HttpError(404, 'Sin PDF adjunto');
       if (d.delegado_por_nombre) return { archivo: p };
-      return { enlace: { url: await almacen().abrir(p.clave_r2, p.nombre, descargar), vence_en: 60 } };
+      const url = await almacen().abrir(p.clave_r2, p.nombre, descargar);
+      await registrarAccesoDocumental(cliente, id, { tipo: 'PDF_ENLACE', archivo: p.nombre });
+      return { enlace: { url, vence_en: 60 } };
     });
     if (lectura.enlace) return lectura.enlace;
 
@@ -177,6 +180,7 @@ export function pdfDocumental(almacen: () => AlmacenPdf = crearAlmacenR2) {
         [id, p.revision],
       );
       if (!vigente.rowCount) throw new HttpError(404, 'Sin PDF adjunto');
+      await registrarAccesoDocumental(cliente, id, { tipo: 'PDF_CONTENIDO', archivo: p.nombre });
       return { contenido: Buffer.from(bytes).toString('base64') };
     });
   }

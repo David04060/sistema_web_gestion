@@ -10,6 +10,7 @@ import {
   documento,
   exigirAmbito,
   lecturaSQL,
+  remisionDireccionSQL,
   situacionCuentaSQL,
   delegacionActualSQL,
   permisos,
@@ -17,6 +18,7 @@ import {
 } from '../../shared/documental/nucleo.js';
 import { HttpError } from '../../shared/http/HttpError.js';
 import { unidadPropiaActiva } from './ubicacion.reglas.js';
+import { registrarAccesoDocumental } from './accesos.documentales.js';
 
 /** Consulta catálogos del ámbito activos. */
 export async function opciones(actor: string) {
@@ -224,6 +226,7 @@ export async function listar(actor: string, f: z.infer<typeof filtros>) {
       'ambito_id', d.ambito_id::text,
       'tipo_id', d.tipo_id::text,
       'registrado_por', d.registrado_por::text,
+      'remitido_a_direccion', (${remisionDireccionSQL}),
       'ubicacion_ruta', (
         SELECT
           l.ruta_ubicacion_guardada
@@ -280,7 +283,7 @@ SELECT
  * @returns Detalle, destino, ubicación, relaciones y permisos vigentes; no expone claves R2.
  * @throws HttpError 404 si no existe o la cuenta carece de lectura.
  */
-export async function detalle(actor: string, documentoId: string) {
+export async function detalle(actor: string, documentoId: string, registrarConsulta = false) {
   return operacion(actor, 'Consulta', async (cliente, identidad) => {
     const d = await documento(cliente, identidad, documentoId);
     const destino =
@@ -289,7 +292,8 @@ export async function detalle(actor: string, documentoId: string) {
           `SELECT e.*,e.usuario_indicado_id::text,e.oficina_indicada_id::text,
   concat_ws(' ',u.nombre,u.apellido) actor FROM delegaciones_documento e JOIN usuarios u ON
   u.id=e.delegado_por WHERE documento_id=$1
-  ORDER BY (e.usuario_indicado_id=$2) DESC NULLS LAST,e.delegado_en DESC,e.id DESC LIMIT 1`,
+  ORDER BY coalesce(e.usuario_indicado_id=$2,false) DESC,(e.delegado_por=$2) DESC,
+    e.delegado_en DESC,e.id DESC LIMIT 1`,
           [documentoId, identidad.id],
         )
       ).rows[0] ?? null;
@@ -377,6 +381,7 @@ WHERE
       ).rows[0] ?? null;
     const grupo = await grupoDocumental(cliente, identidad, documentoId);
     const relacionados = grupo.documentos.filter((r) => r.id !== documentoId);
+    if (registrarConsulta) await registrarAccesoDocumental(cliente, documentoId, { tipo: 'DETALLE' });
     return {
       documento: {
         ...d,

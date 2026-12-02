@@ -2,8 +2,9 @@
  * operación incompleta.
  */
 import type { PoolClient } from 'pg';
+import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import { alta, correccion, delegacion, ubicacion, anulacion } from './documental.schema.js';
+import { alta, correccion, delegacion, ubicacion, anulacion, type DestinoDelegacion } from './documental.schema.js';
 import {
   operacion,
   documento,
@@ -25,12 +26,13 @@ import { unidadPropiaActiva } from './ubicacion.reglas.js';
 export async function registrar(actor: string, datos: z.infer<typeof alta>) {
   const nuevo = await operacion(actor, 'Registro', async (cliente, identidad) => {
     const ambito = exigirAmbito(identidad);
+    const destinos = datos.destinos ?? (datos.destino ? [datos.destino] : []);
     // El destino inicial debe corresponder al recorrido del perfil; no se guarda y delega a la vez en Dirección.
     if (datos.conservar_en_mesa && identidad.rol_id !== 4)
       throw new HttpError(403, 'Solo Secretaría conserva en Mesa de Partes');
-    if (datos.destino && identidad.rol_id === 4 && !datos.conservar_en_mesa)
+    if (destinos.length && identidad.rol_id === 4 && !datos.conservar_en_mesa)
       throw new HttpError(400, 'Para delegar al registrar, Secretaría debe conservar en Mesa de Partes');
-    if (datos.destino && identidad.rol_id === 3 && datos.unidad_id)
+    if (destinos.length && identidad.rol_id === 3 && datos.unidad_id)
       throw new HttpError(400, 'La delegación inmediata no admite guardar en Dirección');
     if (datos.unidad_id) {
       if (identidad.rol_id === 4 && !datos.conservar_en_mesa)
@@ -51,8 +53,8 @@ export async function registrar(actor: string, datos: z.infer<typeof alta>) {
     const d = (
       await cliente.query(
         `INSERT INTO documentos(ambito_id,tipo_id,registrado_por,clasificacion,
-  asunto,remitente,observaciones,situacion) VALUES($1,$2,$3,$4,
-  $5,$6,$7,$8) RETURNING id::text`,
+  asunto,remitente,observaciones,situacion,remitido_a_direccion) VALUES($1,$2,$3,$4,
+  $5,$6,$7,$8,$9) RETURNING id::text`,
         [
           ambito,
           datos.tipo_id,
@@ -62,6 +64,7 @@ export async function registrar(actor: string, datos: z.infer<typeof alta>) {
           datos.remitente,
           datos.observaciones,
           situacion,
+          identidad.rol_id === 4 && situacion === 'PENDIENTE_DIRECCION',
         ],
       )
     ).rows[0];
@@ -71,10 +74,10 @@ export async function registrar(actor: string, datos: z.infer<typeof alta>) {
         [d.id, datos.origen_id, identidad.id],
       );
     if (datos.unidad_id) await registrarUbicacion(cliente, d.id, datos.unidad_id, identidad.id);
-    if (datos.destino) {
+    if (destinos.length) {
       const registro = await documento(cliente, identidad, d.id, true);
       if (!permisos(identidad, registro).delegar) throw new HttpError(403, 'Delegación no autorizada');
-      await insertarDelegacion(cliente, identidad.id, d.id, datos.destino);
+      await insertarDelegaciones(cliente, identidad.id, d.id, destinos);
     }
     return d.id as string;
   });
@@ -96,11 +99,9 @@ export async function corregir(actor: string, documentoId: string, datos: z.infe
   return detalle(actor, documentoId);
 }
 /** Comparte validación y escritura entre el alta atómica y la delegación posterior. */
-async function insertarDelegacion(
+async function resolverDestinatario(
   cliente: PoolClient,
-  actor: string,
-  documentoId: string,
-  datos: Omit<z.infer<typeof delegacion>, 'revision'>,
+  datos: DestinoDelegacion,
 ) {
   let nombre = datos.nombre;
   if (datos.usuario_id) {
@@ -117,11 +118,21 @@ async function insertarDelegacion(
       throw new HttpError(400, 'Persona y oficina incompatibles');
     nombre = u.nombre;
   }
+  return { ...datos, nombre };
+}
+
+async function insertarDelegaciones(
+  cliente: PoolClient, actor: string, documentoId: string, destinos: DestinoDelegacion[],
+) {
+  const filas = [];
+  for (const destino of destinos) filas.push(await resolverDestinatario(cliente, destino));
+  // Un INSERT permite validar todos los destinos sobre el estado inicial antes de los triggers AFTER.
   await cliente.query(
-    `INSERT INTO delegaciones_documento(documento_id,oficina_indicada_id,
-usuario_indicado_id,nombre_persona_guardado,observaciones,delegado_por) VALUES($1,
-$2,$3,$4,$5,$6)`,
-    [documentoId, datos.oficina_id, datos.usuario_id, nombre, datos.observaciones, actor],
+    `INSERT INTO delegaciones_documento(documento_id,oficina_indicada_id,usuario_indicado_id,
+        nombre_persona_guardado,observaciones,delegado_por,operacion_id)
+     SELECT $1,d.oficina_id,d.usuario_id,d.nombre,d.observaciones,$2,$3
+     FROM jsonb_to_recordset($4::jsonb) AS d(oficina_id bigint,usuario_id bigint,nombre text,observaciones text)`,
+    [documentoId, actor, randomUUID(), JSON.stringify(filas)],
   );
 }
 
@@ -134,7 +145,7 @@ export async function delegar(actor: string, documentoId: string, datos: z.infer
     const d = await documento(cliente, identidad, documentoId, true);
     exigirRevision(d, datos.revision);
     if (!permisos(identidad, d).delegar) throw new HttpError(403, 'Delegación no autorizada');
-    await insertarDelegacion(cliente, identidad.id, documentoId, datos);
+    await insertarDelegaciones(cliente, identidad.id, documentoId, datos.destinos);
   });
   return detalle(actor, documentoId);
 }

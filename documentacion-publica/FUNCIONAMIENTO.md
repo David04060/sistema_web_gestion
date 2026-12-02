@@ -132,7 +132,7 @@ pasan por `auth.middleware.ts`, que vuelve a comprobar actividad y versión de l
    `registrar` en `documentos.escrituras.ts`. `nucleo.ts` inicia una transacción,
    comprueba la cuenta y fija el actor que utilizarán los triggers SQL.
 3. `asignar_codigo_documental.sql` reserva correlativo y conserva autor, tipo y ámbito.
-   Si hay destino inicial, `insertarDelegacion` guarda la constancia en la misma transacción.
+   Si hay destinos iniciales, `insertarDelegaciones` guarda todas las constancias en la misma transacción.
    `validar_delegacion.sql` comprueba situación y autor; `aplicar_delegacion.sql`
    cierra la ubicación vigente, cambia la situación y registra el hecho en la auditoría.
 4. Para delegar después, `AccionesDocumento.tsx` manda la revisión visible. El servidor
@@ -141,7 +141,7 @@ pasan por `auth.middleware.ts`, que vuelve a comprobar actividad y versión de l
    `documentos.consultas.ts` aplica `lecturaSQL` antes de contar, filtrar y devolver filas.
    `documento_delegado_por.sql` reconoce el destino registrado y activo.
    `permisos()` mantiene bloqueada la escritura original y habilita atención propia y delegación sucesiva.
-   El historial y la auditoría devuelven colecciones vacías al destinatario.
+   La consulta de cambios del registro y la auditoría de accesos tienen sus propios permisos.
 6. `ArchivoPdf.tsx` consulta el adjunto mediante `pdf.api.ts` y `pdf.routes.ts`.
    `pdf.documental.ts` comprueba el mismo alcance y la revisión antes de entregar su contenido.
    La cuenta no recibe edición del original, eliminación ni ubicación; sí puede delegar nuevamente y registrar atención propia.
@@ -195,4 +195,12 @@ incluidas las indicaciones y el acceso al PDF vigente de la acción cuando corre
 
 El buscador de documento de origen incluye exclusivamente registros propios y delegados al usuario, aunque haya vuelto a delegarlos. Cada relacionado conserva sus permisos; el origen directo y el origen del grupo se distinguen visualmente cuando son visibles. Registrar un relacionado no altera el origen ni agrega eventos al recorrido.
 
-No se añaden estados de atención, cierre, recepción física, aceptación ni rechazo. Las instalaciones existentes necesitan la migración 016 antes de iniciar la API de esta versión; véase [Base de datos](../database/README.md).
+Cada operación de delegación admite hasta 20 destinatarios con indicaciones individuales. El recorrido agrupa sus asignaciones y vincula las acciones con el participante que las registró. Los destinatarios anteriores conservan su acceso. El listado muestra una fila por documento, incluso cuando la cuenta tiene varios encargos. «Remitido a Dirección» identifica el envío institucional y «Recibidos» identifica las asignaciones explícitas que recibe Dirección.
+
+El seguimiento usa el recorrido y las acciones realizadas, sin estados de atención ni controles de finalización. Las instalaciones existentes requieren la migración 020 sobre el esquema vigente antes de iniciar la API. Véase [Base de datos](../database/README.md).
+
+## Auditoría de accesos
+
+Superadministrador consulta inicios exitosos y fallidos, cierres manuales y expiraciones de sesión. La sesión dura una hora. El backend registra su expiración también cuando se cierra la pestaña. La auditoría de sesiones excluye contraseñas, IP, ubicación y datos del dispositivo y carece de exportación.
+
+El backend registra por separado la consulta del detalle, la emisión de un enlace privado al PDF y la preparación de su contenido para responder. Estos eventos acreditan lo que hizo el servidor. Superadministrador tiene consulta global, Dirección consulta documentos de su alcance institucional y quien delegó consulta los eventos vinculados a sus propios encargos.

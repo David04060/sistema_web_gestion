@@ -14,12 +14,16 @@ const accion = z.object({
 const cambio = z.object({ descripcion: z.string(), pdf_nombre: z.string().nullable() });
 const evento = z.object({
   id: z.string(),
-  tipo: z.enum(['REGISTRO', 'DELEGACION', 'ACCION', 'CORRECCION']),
+  tipo: z.enum(['REGISTRO', 'REMISION_DIRECCION', 'DELEGACION', 'ACCION', 'CORRECCION']),
   fecha: z.string(),
   responsable: z.string(),
   descripcion: z.string(),
   oficina: z.string().nullable().optional(),
   indicaciones: z.string().nullable().optional(),
+  asignaciones: z.array(z.object({
+    id: z.string(), destinatario: z.string(), indicaciones: z.string().nullable(), fecha: z.string(),
+  })).optional(),
+  encargos_previos: z.array(z.string()).optional(),
   accion_id: z.string().optional(),
   pdf_nombre: z.string().nullable().optional(),
   anterior: cambio.optional(),
