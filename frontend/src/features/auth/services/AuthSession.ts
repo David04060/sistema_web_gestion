@@ -2,7 +2,7 @@
  * anteriores.
  */
 import { ApiError, suscribirNoAutorizado } from '../../../api/client';
-import { iniciarSesion, obtenerMiUsuario } from '../api/auth.api';
+import { iniciarSesion, obtenerMiUsuario, cerrarMiSesion } from '../api/auth.api';
 import type { LoginInput, Usuario } from '../schemas/auth.schema';
 import { almacenamientoSesion, obtenerVencimiento } from './sessionStorage';
 interface Sesion {
@@ -23,6 +23,7 @@ interface Dependencias {
   api: {
     iniciarSesion: typeof iniciarSesion;
     obtenerMiUsuario: typeof obtenerMiUsuario;
+    cerrarMiSesion?: typeof cerrarMiSesion;
   };
   storage: typeof almacenamientoSesion;
   ahora: () => number;
@@ -49,6 +50,7 @@ export class AuthSession {
   private operacion = 0;
   private ultimaVerificacion = -Infinity;
   private temporizador?: ReturnType<typeof setTimeout>;
+  private cerrando = false;
   private desuscribir?: () => void;
   private recuperacionEnCurso?: {
     version: number;
@@ -62,7 +64,7 @@ export class AuthSession {
    */
   constructor(deps: Partial<Dependencias> = {}) {
     this.deps = {
-      api: { iniciarSesion, obtenerMiUsuario },
+      api: { iniciarSesion, obtenerMiUsuario, cerrarMiSesion },
       storage: almacenamientoSesion,
       ahora: Date.now,
       // Las funciones nativas de Window necesitan su contexto; no se invocan como métodos de deps.
@@ -131,9 +133,29 @@ export class AuthSession {
       revisionAcceso: this.estado.revisionAcceso + 1,
     });
   }
-  /** Descarta el estado y el JWT de esta pestaña; no representa revocación del servidor. */
-  cerrarSesion = (): void => {
-    this.invalidar('Has cerrado sesión correctamente.');
+  /** El cierre manual se confirma en el servidor antes de descartar el JWT. */
+  cerrarSesion = async (): Promise<void> => {
+    const token = this.estado.sesion?.token;
+    if (!token || !this.deps.api.cerrarMiSesion) {
+      this.invalidar('Has cerrado sesión correctamente.');
+      return;
+    }
+    if (this.cerrando) return;
+    this.cerrando = true;
+    const version = this.operacion;
+    this.publicar({ ...this.estado, cargando: true, error: '' });
+    try {
+      await this.deps.api.cerrarMiSesion(token);
+      if (this.operacion === version) this.invalidar('Has cerrado sesión correctamente.');
+    } catch (error) {
+      if (this.operacion === version)
+        this.publicar({
+          ...this.estado, cargando: false,
+          error: error instanceof Error ? error.message : 'No se pudo cerrar la sesión.',
+        });
+    } finally {
+      this.cerrando = false;
+    }
   };
   /**
    * Publica un perfil ya verificado y programa el cierre en el vencimiento original; rechaza fechas
@@ -181,6 +203,7 @@ export class AuthSession {
    * reintentar; no confunde indisponibilidad con token inválido ni borra un JWT vigente.
    */
   recuperar = (): Promise<void> => {
+    if (this.cerrando) return Promise.resolve();
     // focus/pageshow/visibilitychange pueden coincidir. Solo se comparte la solicitud
     // pendiente de la misma operación; logout, vencimiento o login invalidan su versión.
     if (this.recuperacionEnCurso?.version === this.operacion) return this.recuperacionEnCurso.promesa;

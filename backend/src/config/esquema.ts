@@ -17,7 +17,8 @@ export async function verificarEsquemaDocumental(cliente: Pick<ClientBase, 'quer
   // La ampliación 016 debe estar instalada antes de habilitar las rutas de atención.
   await cliente.query('SELECT id,documento_id,responsable_id,revision FROM acciones_documento LIMIT 0');
   await cliente.query('SELECT id,documento_id FROM acciones_pdf_cargas LIMIT 0');
-  await cliente.query('SELECT id FROM delegaciones_documento LIMIT 0');
+  await cliente.query('SELECT id,operacion_id FROM delegaciones_documento LIMIT 0');
+  await cliente.query('SELECT remitido_a_direccion FROM documentos LIMIT 0');
   await cliente.query('SELECT revision_esperada FROM pdf_cargas LIMIT 0');
   await cliente.query('SELECT documento_id,vence_en,eliminado_en FROM pdf_retenciones_anulacion LIMIT 0');
 }

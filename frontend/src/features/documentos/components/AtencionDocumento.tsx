@@ -19,12 +19,14 @@ const tipos = {
   DELEGACION: 'Delegación',
   ACCION: 'Acción realizada',
   CORRECCION: 'Corrección de acción',
+  REMISION_DIRECCION: 'Remitido a Dirección',
 };
 const iconos = {
   REGISTRO: 'M12 7v10M7 12h10',
   DELEGACION: 'M7 12h10m-4-4 4 4-4 4',
   ACCION: 'm7 12 3 3 7-7',
   CORRECCION: 'm8 13-1 4 4-1 6-6-3-3z',
+  REMISION_DIRECCION: 'M6 12h12m-5-5 5 5-5 5',
 };
 export function AtencionDocumento({
   token,
@@ -261,16 +263,21 @@ export function AtencionDocumento({
                 </div>
                 <h3>{e.responsable}</h3>
                 {e.oficina && <p className={recorrido.meta}>{e.oficina}</p>}
-                {e.tipo === 'DELEGACION' ? (
-                  <>
-                    <p>
-                      Delegó a <strong>{e.descripcion}</strong>
-                    </p>
-                    <p className={recorrido.texto}>
-                      <strong>Indicaciones: </strong>
-                      {e.indicaciones || 'Sin indicaciones'}
-                    </p>
-                  </>
+                {!!e.encargos_previos?.length && (
+                  <p className={recorrido.meta}>
+                    Encargos recibidos previamente{' '}
+                    {e.encargos_previos.map((id) => <a key={id} href={'#encargo-' + id}>#{id} </a>)}
+                  </p>
+                )}
+                {e.asignaciones ? (
+                  <ul>
+                    {e.asignaciones.map((a) => (
+                      <li key={a.id} id={'encargo-' + a.id}>
+                        <strong>{a.destinatario}</strong> · Encargo #{a.id}
+                        <p className={recorrido.texto}>{a.indicaciones || 'Sin indicaciones'}</p>
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
                   <p className={recorrido.texto}>{e.descripcion}</p>
                 )}

@@ -5,11 +5,13 @@ import { loginSchema } from './auth.schema.js';
 import { iniciarSesion } from './auth.service.js';
 import { usuarioPublico } from './auth.mapper.js';
 import type { RequestAutenticada } from '../../middlewares/auth.middleware.js';
+import { registrarRechazo } from './auditoria-accesos.js';
 /** Valida la entrada HTTP y traduce el resultado del servicio a 200, 400 o 401. */
 export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const validacion = loginSchema.safeParse(req.body);
     if (!validacion.success) {
+      await registrarRechazo(req.body?.identificador);
       res.status(400).json({
         error: 'Datos de inicio de sesión inválidos',
       });

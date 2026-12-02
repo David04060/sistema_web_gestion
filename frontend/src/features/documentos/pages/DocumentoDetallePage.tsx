@@ -14,6 +14,7 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { AccionesDocumento } from '../components/AccionesDocumento';
 import { ArchivoPdf } from '../components/ArchivoPdf';
 import { AuditoriaDocumento } from '../components/AuditoriaDocumento';
+import { AccesosDocumentales } from '../../auth/pages/AuditoriaAccesosPage';
 import { HistorialDocumento } from '../components/HistorialDocumento';
 /** Una respuesta anterior nunca reemplaza una mutación confirmada de revisión más reciente. */
 /**
@@ -96,7 +97,9 @@ export function DocumentoDetallePage() {
               </div>
               <div>
                 <dt>Situación</dt>
-                <dd>{etiquetas[d.situacion_cuenta ?? d.situacion]}</dd>
+                <dd>{d.remitido_a_direccion && d.situacion === 'PENDIENTE_DIRECCION'
+                  ? 'Remitido a Dirección'
+                  : etiquetas[d.situacion_cuenta ?? d.situacion]}</dd>
               </div>
               <div>
                 <dt>Fecha de registro</dt>
@@ -170,7 +173,7 @@ export function DocumentoDetallePage() {
                     (d.delegacion_actual.actor !== d.delegacion.actor ||
                       d.delegacion_actual.destinatario !== d.delegacion.nombre_persona_guardado) && (
                       <div>
-                        <dt>Última delegación</dt>
+                        <dt>Otra asignación registrada</dt>
                         <dd>De {d.delegacion_actual.actor} a {d.delegacion_actual.destinatario}</dd>
                       </div>
                     )}
@@ -228,6 +231,7 @@ export function DocumentoDetallePage() {
             />
           )}
           <GrupoDocumental documento={d} />
+          {d.permisos.auditar_accesos && <AccesosDocumentales key={d.id} token={token} id={d.id} />}
           {!d.delegado_por_nombre && (
             <HistorialDocumento historial={consulta.datos?.historial?.historial ?? []} />
           )}

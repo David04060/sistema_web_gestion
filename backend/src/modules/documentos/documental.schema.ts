@@ -42,7 +42,17 @@ const validarDestino = (v: z.infer<typeof destinoDelegacion>, c: z.RefinementCtx
     });
 };
 
-export const delegacion = destinoDelegacion.extend({ revision: id }).superRefine(validarDestino);
+const destinoValidado = destinoDelegacion.superRefine(validarDestino);
+export type DestinoDelegacion = z.infer<typeof destinoValidado>;
+const destinosDelegacion = z.array(destinoValidado).min(1).max(20).refine((destinos) => {
+  const usuarios = destinos.flatMap(({ usuario_id }) => usuario_id ? [usuario_id] : []);
+  return new Set(usuarios).size === usuarios.length;
+}, 'Selecciona cada usuario una sola vez por operación');
+export const delegacion = z.union([
+  z.object({ revision: id, destinos: destinosDelegacion }).strict(),
+  destinoDelegacion.extend({ revision: id }).superRefine(validarDestino)
+    .transform(({ revision, ...destino }) => ({ revision, destinos: [destino] })),
+]);
 
 export const alta = z
   .object({
@@ -54,9 +64,11 @@ export const alta = z
     conservar_en_mesa: z.boolean().optional().default(false),
     unidad_id: id.nullable().optional(),
     origen_id: id.optional(),
-    destino: destinoDelegacion.superRefine(validarDestino).optional(),
+    destino: destinoValidado.optional(),
+    destinos: destinosDelegacion.optional(),
   })
-  .strict();
+  .strict()
+  .refine((d) => !(d.destino && d.destinos), 'Usa un formato de delegación inicial');
 export const correccion = z
   .object({
     revision: id,
@@ -81,6 +93,7 @@ export const filtros = z
         'PERSONAL',
         'DELEGADO',
         'DELEGADO_A_MI',
+        'RECIBIDOS_DIRECCION',
         'DELEGADO_POR_MI',
         'EN_MI_OFICINA',
         'ANULADO',

@@ -7,6 +7,8 @@ import { validar } from '../../shared/http/validar.js';
 import * as operaciones from './documentos.operaciones.js';
 import { consultaDestinatarios, consultaUbicaciones, consultaOrigenes } from './documental.schema.js';
 import { descargarExcel } from './exportacion.controller.js';
+import { paginaAuditoria } from '../auth/auditoria-accesos.js';
+import { listarAccesosDocumentales } from './accesos.documentales.js';
 /** Rutas del modelo vigente. Reciben actor autenticado por app.ts, validan con Zod y
  * delegan la transacción al servicio. Las rutas literales preceden a /:id.
  * Las mutaciones reciben revisión y motivo; responder 404 también oculta falta de lectura. */
@@ -22,6 +24,9 @@ documentosRouter.get('/ubicaciones', async (req: RequestAutenticada, res) =>
   res.json(await operaciones.buscarUbicaciones(actor(req), validar(consultaUbicaciones, req.query))),
 );
 documentosRouter.get('/exportar-excel', descargarExcel);
+documentosRouter.get('/auditoria-accesos', async (req: RequestAutenticada, res) =>
+  res.json(await listarAccesosDocumentales(actor(req), null, validar(paginaAuditoria, req.query).pagina)),
+);
 documentosRouter.get('/origenes', async (req: RequestAutenticada, res) =>
   res.json(await operaciones.buscarOrigenes(actor(req), validar(consultaOrigenes, req.query).q)),
 );
@@ -82,7 +87,12 @@ documentosRouter.post('/:id/acciones/:accion/pdf/abrir', async (req: RequestAute
   ),
 );
 documentosRouter.get('/:id', async (req: RequestAutenticada, res) =>
-  res.json(await operaciones.detalle(actor(req), validar(operaciones.id, req.params.id))),
+  res.json(await operaciones.detalle(actor(req), validar(operaciones.id, req.params.id), true)),
+);
+documentosRouter.get('/:id/auditoria-accesos', async (req: RequestAutenticada, res) =>
+  res.json(await listarAccesosDocumentales(
+    actor(req), validar(operaciones.id, req.params.id), validar(paginaAuditoria, req.query).pagina,
+  )),
 );
 documentosRouter.put('/:id', async (req: RequestAutenticada, res) =>
   res.json(

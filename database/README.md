@@ -124,3 +124,9 @@ Las bases con la 016 instalada deben aplicar una sola vez `changes/018-conservar
 La 018 restituye las claves foráneas afectadas por el ensayo local, revoca `DELETE` sobre `documentos` para el rol de aplicación y configura el disparador que impide el borrado físico. La anulación programa la retención de los PDF adjuntos de acciones con la misma fecha de auditoría que el PDF principal. Los adjuntos históricos de anulados, si existen, se programan desde su fecha original.
 
 La 019 restituye los mensajes de integridad en UTF-8. Conserva las definiciones funcionales de la 018 y el archivo de migración original con su suma de verificación.
+
+## Auditoría de accesos y delegaciones paralelas — 01/12/2026
+
+`changes/020-auditoria-accesos-delegaciones-paralelas.sql` se ejecuta una sola vez sobre el esquema vigente. Los dos instaladores contienen la base anterior. En una instalación vacía, aplicar la 020 después del instalador y los permisos iniciales del rol de aplicación, antes de arrancar esta versión del backend. El corredor de pruebas aisladas incorpora ese paso de instalación.
+
+La 020 agrega columnas anulables para agrupar asignaciones nuevas y conservar la remisión explícita. La clave de las delegaciones sigue siendo su `id` y sus referencias históricas se conservan. Las dos tablas de accesos están reservadas al propietario. `sistema_web_app` utiliza funciones con contexto de actor y permisos de lectura comprobados dentro de PostgreSQL.

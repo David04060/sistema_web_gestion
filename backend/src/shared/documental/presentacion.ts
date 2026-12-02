@@ -6,6 +6,7 @@ export const etiquetasSituacion: Record<string, string> = {
   DELEGADO: 'Delegado',
   DELEGADO_POR_MI: 'Delegado por mí',
   DELEGADO_A_MI: 'Delegado a mí',
+  RECIBIDOS_DIRECCION: 'Recibidos',
   PERSONAL: 'Personal',
   PENDIENTE_DIRECCION: 'Pendiente de Dirección',
   EN_MESA_DE_PARTES: 'En Mesa de Partes',

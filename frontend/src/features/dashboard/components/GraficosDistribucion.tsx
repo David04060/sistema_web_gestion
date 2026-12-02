@@ -29,6 +29,7 @@ const colorSituacion: Record<string, string> = {
   EN_MI_OFICINA: 'var(--grafico-verde)',
   DELEGADO_POR_MI: 'var(--grafico-violeta)',
   DELEGADO_A_MI: 'var(--grafico-celeste)',
+  RECIBIDOS_DIRECCION: 'var(--grafico-celeste)',
   GUARDADO_DIRECCION: 'var(--grafico-rosa)',
   EN_MESA_DE_PARTES: 'var(--grafico-neutro)',
   ANULADO: 'var(--grafico-anulado)',

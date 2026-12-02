@@ -19,6 +19,7 @@ export const situacionCuenta = z.enum([
   'EN_MI_OFICINA',
   'DELEGADO_POR_MI',
   'DELEGADO_A_MI',
+  'RECIBIDOS_DIRECCION',
 ]);
 export const etiquetas: Record<string, string> = {
   PENDIENTE_DIRECCION: 'Pendiente de Dirección',
@@ -29,6 +30,7 @@ export const etiquetas: Record<string, string> = {
   EN_MI_OFICINA: 'En mi oficina',
   DELEGADO_POR_MI: 'Delegado por mí',
   DELEGADO_A_MI: 'Delegado a mí',
+  RECIBIDOS_DIRECCION: 'Recibidos',
   ANULADO: 'Anulado',
 };
 // Datos comunes del registro. La revisión permite detectar cambios hechos desde otra pantalla.
@@ -37,6 +39,7 @@ export const documentoSchema = z.object({
   ambito_id: id,
   tipo_id: id,
   registrado_por: id,
+  remitido_a_direccion: z.boolean().nullish(),
   registrado_por_nombre: z.string(),
   delegacion_actual: z.object({ actor: z.string(), destinatario: z.string() }).nullish(),
   delegado_por_nombre: z.string().nullable().optional(),
@@ -57,6 +60,7 @@ export const documentoSchema = z.object({
 export const permisosSchema = z.object({
   acciones: z.boolean().default(false),
   recorrido: z.boolean().default(false),
+  auditar_accesos: z.boolean().optional(),
   relacionar: z.boolean(),
   corregir: z.boolean(),
   anular: z.boolean(),

@@ -72,12 +72,22 @@ export function exigirAmbito(identidad: Actor) {
 export const lecturaSQL = `($1::bigint IS NOT NULL
  AND $2::smallint IS NOT NULL AND ($3::bigint IS NULL OR $3::bigint IS NOT NULL)
  AND public.documento_consultable_con_delegacion($1::bigint,d.id))`;
+/** Para las altas antiguas exige evidencia conjunta de la oficina histórica y la situación inicial. */
+export const remisionDireccionSQL = `coalesce(d.remitido_a_direccion, EXISTS(
+  SELECT 1 FROM documentos_oficina enlace
+  JOIN oficina_periodos p ON p.id=enlace.periodo_id AND p.usuario_id=d.registrado_por
+  JOIN oficinas o ON o.id=p.oficina_id AND o.nombre='Mesa de Partes'
+  JOIN auditoria_documental h ON h.documento_id=enlace.documento_id AND h.actor_id=d.registrado_por
+    AND h.accion='REGISTRO' AND h.posterior->>'situacion'='PENDIENTE_DIRECCION'
+  WHERE enlace.documento_id=d.id
+))`;
 /** Proyecta la situación para la cuenta consultante sin modificar el estado persistido.
  * Usa los mismos parámetros actor/rol/ámbito de lecturaSQL; las etiquetas personales
  * dependen de autor, destinatario y periodo de oficina, no de pertenecer a otra oficina. */
 export const situacionCuentaSQL = `CASE
   WHEN d.situacion='DELEGADO' THEN CASE
-    WHEN EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id AND e.usuario_indicado_id=$1) THEN 'DELEGADO_A_MI'
+    WHEN EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id AND e.usuario_indicado_id=$1)
+      THEN CASE WHEN $2::smallint=3 THEN 'RECIBIDOS_DIRECCION' ELSE 'DELEGADO_A_MI' END
     WHEN EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id AND e.delegado_por=$1) THEN 'DELEGADO_POR_MI'
     ELSE 'DELEGADO' END
   WHEN $2::smallint IN (3,4) AND d.situacion IN
@@ -90,12 +100,14 @@ export const situacionCuentaSQL = `CASE
     WHERE archivo.documento_id=d.id AND vigente.usuario_id=$1 AND vigente.fin IS NULL
   ) THEN 'EN_MI_OFICINA' ELSE 'PERSONAL' END
   ELSE d.situacion END`;
-/** Última derivación para la situación actual, independiente del acceso histórico del destinatario. */
+/** Prioriza la asignación de la cuenta en el resumen, aunque existan otras ramas más recientes. */
 export const delegacionActualSQL = `CASE WHEN d.situacion='DELEGADO' THEN (
   SELECT jsonb_build_object('actor', concat_ws(' ',u.nombre,u.apellido),
     'destinatario', e.nombre_persona_guardado)
   FROM delegaciones_documento e JOIN usuarios u ON u.id=e.delegado_por
-  WHERE e.documento_id=d.id ORDER BY e.delegado_en DESC,e.id DESC LIMIT 1
+  WHERE e.documento_id=d.id
+  ORDER BY coalesce(e.usuario_indicado_id=$1,false) DESC,(e.delegado_por=$1) DESC,
+    e.delegado_en DESC,e.id DESC LIMIT 1
 ) END`;
 
 export interface Registro {
@@ -117,9 +129,11 @@ export async function documento(
   const d = (
     await cliente.query<Registro>(
       `SELECT d.*,d.id::text,d.ambito_id::text,d.tipo_id::text,d.registrado_por::text,
+  (${remisionDireccionSQL}) remitido_a_direccion,
   d.revision::text,(${situacionCuentaSQL}) situacion_cuenta,(${delegacionActualSQL}) delegacion_actual,
   public.documento_delegado_por($1,d.id) delegado_por_nombre,
   public.documento_consultable($1,d.id) lectura_ordinaria,
+  EXISTS(SELECT 1 FROM delegaciones_documento e WHERE e.documento_id=d.id AND e.delegado_por=$1) delego_documento,
   (SELECT e.delegado_por<>d.registrado_por FROM delegaciones_documento e
    WHERE e.documento_id=d.id ORDER BY e.delegado_en,e.id LIMIT 1) delegacion_inicial_por_otro_actor,
   (SELECT concat_ws(' ',u.nombre,u.apellido) FROM usuarios u WHERE u.id=d.registrado_por)
@@ -153,6 +167,8 @@ export function permisos(identidad: Actor, d: Registro) {
   const ubicacionPropia = d.titular_ubicacion === identidad.id;
   const puedeCerrarUbicacion = d.titular_ubicacion == null || ubicacionPropia;
   return {
+    auditar_accesos: identidad.rol_id === 1 ||
+      (identidad.rol_id === 3 && d.lectura_ordinaria === true) || d.delego_documento === true,
     // Relacionar no modifica el origen: solo el propio autor o un destinatario conserva esta opción.
     relacionar:
       (d.registrado_por === identidad.id || recibido) &&

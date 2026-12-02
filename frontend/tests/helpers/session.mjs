@@ -71,7 +71,7 @@ const jwt = (exp) => `e30.${Buffer.from(JSON.stringify({ exp })).toString('base6
  * Crea una sesión con almacenamiento, reloj, temporizadores y API controlados; devuelve adaptadores
  * para comprobar carreras y vencimiento.
  */
-function preparar({ token = null, perfil, login, guardarFalla = false } = {}) {
+function preparar({ token = null, perfil, login, logout, guardarFalla = false } = {}) {
   let almacenado = token;
   let ahora = base;
   let consultas = 0;
@@ -105,6 +105,7 @@ function preparar({ token = null, perfil, login, guardarFalla = false } = {}) {
 
     cancelar: (id) => temporizadores.delete(id),
     api: {
+      cerrarMiSesion: logout,
       iniciarSesion:
         login ??
         /** Devuelve el login ficticio del caso con el mismo contrato y vencimiento de la API. */ (async () => ({
