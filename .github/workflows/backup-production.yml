@@ -1,19 +1,28 @@
 name: Respaldo cifrado Neon production
 on:
   workflow_dispatch:
+    inputs:
+      category:
+        description: Categoría (una ejecución de validación por categoría)
+        type: choice
+        options: [daily, weekly, monitor]
+        default: monitor
+        required: true
   schedule:
-    - cron: '0 8 * * *' # 03:00 America/Lima
+    - cron: '0 8 * * *' # Diario 03:00 Perú
+    - cron: '0 9 * * 0' # Domingo 04:00 Perú
+    - cron: '23 15 * * *' # Monitor 10:23 Perú, no genera copias
 permissions:
   contents: read
+  issues: write
 concurrency:
   group: backup-production
   cancel-in-progress: false
 jobs:
   backup:
-    # No se ejecuta ni transmite datos hasta activar R2 y configurar secretos.
     if: vars.BACKUPS_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: backend
@@ -22,7 +31,16 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '24.21.0'
-      - name: Instalar cliente PostgreSQL 18 desde PGDG oficial
+      - name: Seleccionar categoría
+        id: category
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT: ${{ inputs.category }}
+        run: |
+          node --input-type=module -e "import{appendFileSync}from'node:fs';const e=process.env;const c=e.EVENT==='workflow_dispatch'?e.INPUT:e.SCHEDULE==='0 9 * * 0'?'weekly':e.SCHEDULE==='0 8 * * *'?'daily':e.SCHEDULE==='23 15 * * *'?'monitor':'';if(!['daily','weekly','monitor'].includes(c))process.exit(1);appendFileSync(e.GITHUB_OUTPUT,'category='+c+'\n');"
+      - name: Instalar PostgreSQL client 18
+        if: steps.category.outputs.category != 'monitor'
         working-directory: .
         shell: bash
         run: |
@@ -34,9 +52,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y postgresql-client-18
       - run: npm ci --include=dev && npm run build
-      - name: Crear, verificar y subir respaldo cifrado privado
-        run: node scripts/backup-production.mjs --r2
+      - name: Verificar política sin bases ni documentos de prueba
+        run: node --test --test-isolation=none tests/backup-policy.test.mjs
+      - name: Respaldo integral o monitor de antigüedad
+        run: node scripts/backup/integrated.mjs "$CATEGORY"
         env:
+          CATEGORY: ${{ steps.category.outputs.category }}
           PRODUCTION_CONFIG_SOURCE: environment
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
           BACKUP_DATABASE_URL: ${{ secrets.PRODUCTION_BACKUP_DATABASE_URL }}
@@ -49,3 +70,14 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_PRIVATE_BUCKET_CONFIRMED: 'true'
+          R2_PDF_ACCOUNT_ID: ${{ secrets.R2_PDF_ACCOUNT_ID }}
+          R2_PDF_BUCKET: ${{ secrets.R2_PDF_BUCKET }}
+          R2_PDF_ACCESS_KEY_ID: ${{ secrets.R2_PDF_READ_ACCESS_KEY_ID }}
+          R2_PDF_SECRET_ACCESS_KEY: ${{ secrets.R2_PDF_READ_SECRET_ACCESS_KEY }}
+      - name: Registrar alerta de fallo o copia ausente
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/backup/alert.mjs
