@@ -6,10 +6,6 @@ export function policy(category) {
   if (category === 'weekly') return { prefix: 'weekly/', days: 90, cron: '0 9 * * 0' };
   throw new Error('Categoría no autorizada');
 }
-export function assertSeparateBuckets(sourceAccount, sourceBucket, targetAccount, targetBucket) {
-  if (!sourceAccount || !sourceBucket || !targetAccount || !targetBucket ||
-      (sourceAccount === targetAccount && sourceBucket === targetBucket)) throw new Error('Destino de respaldo no separado');
-}
 export function encrypt(bytes, key) {
   if (key.length !== 32) throw new Error('Clave inválida');
   const header = Buffer.concat([Buffer.from('DOCBKP01'), randomBytes(12)]);

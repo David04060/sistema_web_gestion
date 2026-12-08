@@ -6,10 +6,9 @@ import { getCACertificates } from 'node:tls';
 import { randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { URL } from 'node:url';
-import { PDFDocument } from 'pdf-lib';
 import { abrirProduccionLectura } from '../production-config.mjs';
 import { crearArchivoCifrado, verificarArchivoCifrado } from './encrypted-archive.mjs';
-import { policy, assertSeparateBuckets, sha, encrypt, decrypt, assertRecent } from './policy.mjs';
+import { policy, sha, encrypt, decrypt, assertRecent } from './policy.mjs';
 
 const env = process.env;
 function requireEnv(name) { if (!env[name]) throw new Error('Falta configuración: ' + name); return env[name]; }
@@ -36,17 +35,11 @@ async function putVerified(s3, bucket, objectKey, bytes) {
   if (sha(bytes) !== sha(downloaded)) throw new Error('Hash remoto incorrecto');
   return downloaded;
 }
-async function validatePdf(bytes) {
-  if (!bytes.subarray(0,8).toString('ascii').match(/^%PDF-[12]\.[0-9]/)) throw new Error('Cabecera PDF inválida');
-  const pdf = await PDFDocument.load(bytes, { throwOnInvalidObject: true });
-  if (!pdf.getPageCount()) throw new Error('PDF sin páginas');
-}
 async function backup(category) {
   const p = policy(category), key = Buffer.from(requireEnv('BACKUP_KEY_BASE64'), 'base64');
   if (key.length !== 32) throw new Error('Clave persistente debe tener 32 bytes');
-  assertSeparateBuckets(requireEnv('R2_PDF_ACCOUNT_ID'), requireEnv('R2_PDF_BUCKET'), requireEnv('R2_ACCOUNT_ID'), requireEnv('R2_BUCKET'));
   if (env.R2_PRIVATE_BUCKET_CONFIRMED !== 'true') throw new Error('Falta confirmación del destino privado');
-  const source = client('R2_PDF_'), target = client('R2_');
+  const target = client('R2_');
   const bucket = env.R2_BUCKET;
   // Permisos de lectura/listado del destino se comprueban antes de consultar la base.
   await target.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: p.prefix, MaxKeys: 1 }));
@@ -56,41 +49,12 @@ async function backup(category) {
   const dir = resolve('../.private/production/periodic', category);
   await mkdir(dir, { recursive: true });
   try {
-    // Exportación y referencias comparten la transacción REPEATABLE READ READ ONLY.
+    // pg_dump captura únicamente PostgreSQL bajo una transacción de solo lectura.
     const { snapshot, captured_at } = (await session.cliente.query('SELECT pg_export_snapshot() snapshot, clock_timestamp()::text captured_at')).rows[0];
-    const refs = (await session.cliente.query(`
-      SELECT 'documentos_pdf' origen, documento_id::text documento_id, revision::text revision,
-        clave_r2 clave, tamano_bytes tamano, false eliminado
-      FROM public.documentos_pdf
-      UNION ALL
-      SELECT 'acciones_documento', a.documento_id::text, a.id::text, a.pdf_clave, a.pdf_tamano,
-        EXISTS (SELECT 1 FROM public.pdf_objetos_pendientes o WHERE o.clave_r2=a.pdf_clave AND o.eliminado_en IS NOT NULL)
-      FROM public.acciones_documento a WHERE a.pdf_clave IS NOT NULL
-      ORDER BY clave, origen, revision`)).rows;
     const manifest = { format: 1, category, retentionDays: p.days, startedAt, capturedAt: captured_at,
       project: session.configuracion.NEON_PROJECT_ID, branch: session.configuracion.NEON_BRANCH_ID,
-      database: 'neondb', snapshot, commit: env.GITHUB_SHA ?? null, sourcePdfBucket: env.R2_PDF_BUCKET,
-      keyId: sha(key).slice(0,16), references: refs, objects: [] };
-    const copied = new Map();
-    for (const ref of refs) {
-      if (ref.eliminado) continue; // Borrado histórico confirmado en el MISMO snapshot.
-      if (copied.has(ref.clave)) {
-        if (copied.get(ref.clave).bytes !== ref.tamano) throw new Error('Referencias PDF incompatibles');
-        continue;
-      }
-      // El cliente de origen solo recibe GetObjectCommand. Nunca PUT, COPY ni DELETE.
-      const bytes = await get(source, env.R2_PDF_BUCKET, ref.clave, 15728640);
-      if (bytes.length !== ref.tamano) throw new Error('Tamaño PDF no corresponde al snapshot');
-      await validatePdf(bytes);
-      const objectKey = root + 'pdf/' + sha(ref.clave) + '.enc';
-      const encrypted = encrypt(bytes, key);
-      const remote = await putVerified(target, bucket, objectKey, encrypted);
-      const plain = decrypt(remote, key);
-      if (sha(plain) !== sha(bytes)) throw new Error('PDF remoto ilegible');
-      await validatePdf(plain);
-      const item = { sourceKey: ref.clave, objectKey, bytes: bytes.length, plainSha256: sha(bytes), sha256: sha(encrypted) };
-      copied.set(ref.clave, item); manifest.objects.push(item);
-    }
+      database: 'neondb', snapshot, commit: env.GITHUB_SHA ?? null,
+      keyId: sha(key).slice(0,16) };
     const url = new URL(session.configuracion.DATABASE_URL);
     const ca = join(dir, 'ca.pem'); await writeFile(ca, getCACertificates('default').join('\n'));
     const pgEnv = { ...env, PGHOST: url.hostname, PGPORT: url.port || '5432', PGDATABASE: 'neondb',
@@ -112,13 +76,13 @@ async function backup(category) {
     const manifestKey = root + 'manifest.json.enc';
     const remoteManifest = await putVerified(target, bucket, manifestKey, encrypt(manifestBytes, key));
     if (sha(decrypt(remoteManifest,key)) !== sha(manifestBytes)) throw new Error('Manifiesto remoto inválido');
-    // Último objeto: solo su presencia acredita un conjunto completo. Sin claves de PDF ni datos personales.
+    // El marcador se escribe al final y acredita que el respaldo PostgreSQL se verificó en remoto.
     const marker = { format: 1, category, completedAt: manifest.completedAt, startedAt, retentionDays: p.days,
-      manifestKey, manifestSha256: sha(remoteManifest), pdfCount: manifest.objects.length, dumpSha256: manifest.dump.sha256,
+      manifestKey, manifestSha256: sha(remoteManifest), dumpSha256: manifest.dump.sha256,
       keyId: manifest.keyId, encrypted: true, verified: true };
     await putVerified(target, bucket, root + 'COMPLETE.json', Buffer.from(JSON.stringify(marker)));
-    console.log(JSON.stringify({ category, completedAt: marker.completedAt, pdfCount: marker.pdfCount, verified: true }));
-  } finally { await session.cerrar(); source.destroy(); target.destroy(); }
+    console.log(JSON.stringify({ category, completedAt: marker.completedAt, verified: true }));
+  } finally { await session.cerrar(); target.destroy(); }
 }
 async function monitor() {
   const s3 = client('R2_'), bucket = requireEnv('R2_BUCKET');
