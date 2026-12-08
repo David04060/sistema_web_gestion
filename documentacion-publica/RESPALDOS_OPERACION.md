@@ -104,4 +104,5 @@ Referencias: [R2 precios](https://developers.cloudflare.com/r2/pricing/), [R2 li
 
 Completado: inspección real de GitHub/R2; bucket privado separado y lifecycle diario/semanal. Preparado en código: workflow, captura integral y monitor/alertas. Pruebas locales: política, separación de buckets, GCM, corrupción/clave errónea y antigüedad; no usan bases ni PDF de prueba.
 
-Pendiente: publicación confirmada del código; secretos y permisos efectivos; variable de activación; una ejecución diaria y una semanal exitosas; validación remota de sus copias; monitor y notificación. No se ejecutaron copias reales por faltar secretos. No hubo restauraciones ni cambios funcionales de aplicación.
+Código publicado en main (commit de implementación 065dac5595165643a24a87bfc44874c6e51a3db7), tras revisar que los siete archivos pertenecen exclusivamente a esta tarea. GitHub reconoce el workflow como active, pero el job permanece omitido porque falta BACKUPS_ENABLED; eso no equivale a respaldos operativos. Pendiente: secretos y permisos efectivos; variable de activación; una ejecución diaria y una semanal exitosas; validación remota de sus copias; monitor y notificación. No se ejecutaron copias reales por faltar secretos. No hubo restauraciones ni cambios funcionales de aplicación.
+
