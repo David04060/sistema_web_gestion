@@ -6,7 +6,7 @@ import { getCACertificates } from 'node:tls';
 import { randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { URL } from 'node:url';
-import { abrirProduccionLectura } from '../production-config.mjs';
+import { abrirProduccionLectura, PRODUCTION_DATABASE_NAME } from '../production-config.mjs';
 import { crearArchivoCifrado, verificarArchivoCifrado } from './encrypted-archive.mjs';
 import { policy, sha, encrypt, decrypt, assertRecent } from './policy.mjs';
 
@@ -44,6 +44,10 @@ async function backup(category) {
   // Permisos de lectura/listado del destino se comprueban antes de consultar la base.
   await target.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: p.prefix, MaxKeys: 1 }));
   const session = await abrirProduccionLectura({ respaldoCompleto: true });
+  if (session.identidad.base_datos !== PRODUCTION_DATABASE_NAME) {
+    await session.cerrar(); target.destroy();
+    throw new Error('La identidad conectada no coincide con la base productiva autorizada');
+  }
   const startedAt = new Date().toISOString();
   const root = p.prefix + startedAt.replaceAll(':','-') + '-' + randomUUID() + '/';
   const dir = resolve('../.private/production/periodic', category);
@@ -53,11 +57,11 @@ async function backup(category) {
     const { snapshot, captured_at } = (await session.cliente.query('SELECT pg_export_snapshot() snapshot, clock_timestamp()::text captured_at')).rows[0];
     const manifest = { format: 1, category, retentionDays: p.days, startedAt, capturedAt: captured_at,
       project: session.configuracion.NEON_PROJECT_ID, branch: session.configuracion.NEON_BRANCH_ID,
-      database: 'neondb', snapshot, commit: env.GITHUB_SHA ?? null,
+      database: PRODUCTION_DATABASE_NAME, snapshot, commit: env.GITHUB_SHA ?? null,
       keyId: sha(key).slice(0,16) };
     const url = new URL(session.configuracion.DATABASE_URL);
     const ca = join(dir, 'ca.pem'); await writeFile(ca, getCACertificates('default').join('\n'));
-    const pgEnv = { ...env, PGHOST: url.hostname, PGPORT: url.port || '5432', PGDATABASE: 'neondb',
+    const pgEnv = { ...env, PGHOST: url.hostname, PGPORT: url.port || '5432', PGDATABASE: PRODUCTION_DATABASE_NAME,
       PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password), PGSSLMODE: 'verify-full',
       PGSSLROOTCERT: ca, PGOPTIONS: '-c default_transaction_read_only=on', PGCONNECT_TIMEOUT: '20' };
     // Directorio por ejecución: no se reutiliza ni se sobrescribe un archivo anterior.
