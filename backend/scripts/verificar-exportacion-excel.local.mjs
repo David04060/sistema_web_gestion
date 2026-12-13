@@ -5,7 +5,7 @@ import ExcelJS from 'exceljs';
 import {app} from '../dist/app.js';
 import {pool} from '../dist/config/database.js';
 import {generarToken} from '../dist/shared/security/jwt.js';
-import {chromium} from 'file:///C:/Users/David/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL??'playwright');
 import {createServer} from '../../frontend/node_modules/vite/dist/node/index.js';
 const destino='../docs/qa-exportacion-excel-20261102',descargas='../.private/exportacion-excel';await mkdir(destino,{recursive:true});await mkdir(descargas,{recursive:true});
 const h=async()=>{const r={};for(const t of ['usuarios','documentos','documentos_pdf','delegaciones_documento','ubicaciones_documento','auditoria_documental','auditoria_configuracion','pdf_cargas'])r[t]=(await pool.query(`SELECT count(*)::int total,md5(coalesce(string_agg(to_jsonb(x)::text,'' ORDER BY to_jsonb(x)::text),'')) huella FROM ${t} x`)).rows[0];return r;};
