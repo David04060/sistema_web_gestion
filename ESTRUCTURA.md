@@ -17,8 +17,6 @@ Sistema_Web_Final/
     schema/                Referencia por tema; no es un instalador.
     changes/               Cambios versionados para bases existentes.
   documentacion-publica/   Guías públicas de funcionamiento, estructura y despliegue.
-  docs/                    Material interno, informes y evidencias; no publicar.
-  design-system/           Referencias internas de diseño.
   .github/                 Configuración del repositorio en GitHub.
 ```
 
