@@ -5,7 +5,7 @@ import {app} from '../dist/app.js';
 import {pool} from '../dist/config/database.js';
 import {generarToken} from '../dist/shared/security/jwt.js';
 import {PDFDocument,StandardFonts} from 'pdf-lib';
-import {chromium} from 'file:///C:/Users/David/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL??'playwright');
 import {createServer} from '../../frontend/node_modules/vite/dist/node/index.js';
 const destino='../docs/qa-dashboard-20261102';
 await mkdir(destino,{recursive:true});
