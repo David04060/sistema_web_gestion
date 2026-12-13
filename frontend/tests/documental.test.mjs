@@ -131,7 +131,7 @@ test('Los contratos documentales nuevos conservan bigint como texto y exigen cap
 test('Cinco perfiles: Administrador sin documentos y navegación sin circuitos retirados', () => {
   for (const rol of m.perfiles) {
     const enlaces = m.enlacesPerfil(rol, null);
-    assert.ok(enlaces.every((e) => !/(siseve|movimientos|recepcion|entrega)/i.test(e.ruta)));
+    assert.ok(enlaces.every((e) => !/(movimientos|recepcion|entrega)/i.test(e.ruta)));
   }
   assert.ok(!m.enlacesPerfil('Administrador', null).some((e) => e.ruta === '/documentos'));
   assert.ok(m.enlacesPerfil('Superadministrador', null).some((e) => e.ruta === '/documentos'));
@@ -238,7 +238,7 @@ test('API vigente: filtros, revisión, motivo, delegación y configuración usan
     assert.equal(peticiones.at(-1).ruta, '/api/ubicaciones/4');
     for (const p of peticiones) {
       assert.equal(p.opciones.headers.get('Authorization'), 'Bearer token');
-      assert.ok(!/(siseve|movimientos|confirmar-entrega)/.test(p.ruta));
+      assert.ok(!/(movimientos|confirmar-entrega)/.test(p.ruta));
     }
   } finally {
     globalThis.fetch = original;

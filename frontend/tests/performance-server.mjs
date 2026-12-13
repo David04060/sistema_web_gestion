@@ -20,7 +20,6 @@ const server = await createServer({
             };
             else if (req.method !== 'GET') { res.statusCode = 405; datos = { error: 'Escritura no disponible en esta prueba' }; }
             else if (ruta === '/api/auth/me') datos = { usuario };
-            else if (ruta === '/api/siseve/acceso') datos = { tipo_documental_id: '1', autorizado: false, administrador: true, puede_registrar: false };
             else if (ruta === '/api/roles') datos = { roles: [] };
             else if (ruta === '/api/dashboard') datos = { alcance: 'administrativo', actualizado: new Date().toISOString(),
                 indicadores: [{ clave: 'usuarios', etiqueta: 'Usuarios sintéticos', total: 1 }], estados: [], operaciones: [], recientes: [], pendientes: [],

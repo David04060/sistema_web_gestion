@@ -59,7 +59,7 @@ test('El build deja las pantallas administrativas fuera de la descarga inicial',
   assert.ok(codigoActivo.includes('Registrar documento'), 'Falta el acceso único de registro');
   const activos = chunks.flatMap((c) => Object.keys(c.modules)).map((n) => n.replaceAll('\\', '/'));
   assert.ok(
-    !activos.some((n) => n.includes('/features/siseve/') || n.includes('/features/movimientos/')),
+    !activos.some((n) => n.includes('/features/movimientos/')),
     'Circuito retirado presente en el build activo',
   );
   assert.ok(
