@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {pool} from '../dist/config/database.js';
 import {generarToken} from '../dist/shared/security/jwt.js';
-import {chromium} from 'file:///C:/Users/David/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL??'playwright');
 const fase=process.env.FASE??'despues',base='http://localhost:5173',destino='../docs/qa-paleta-oscura-20261102';
 await mkdir(destino,{recursive:true});
 const huellas=async()=>{const resultado={};for(const tabla of ['usuarios','documentos','documentos_pdf','auditoria_documental','auditoria_configuracion','pdf_cargas'])resultado[tabla]=(await pool.query(`SELECT count(*)::int total,md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY to_jsonb(t)::text),'')) huella FROM ${tabla} t`)).rows[0];return resultado;};
