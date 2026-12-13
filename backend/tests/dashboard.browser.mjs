@@ -4,7 +4,7 @@ import { setTimeout as pausa } from 'node:timers/promises';
 import { mkdir } from 'node:fs/promises';
 /** Navegación real contra Express y PostgreSQL QA; ningún dato simulado en producción. */
 export async function verificarNavegador({ base, usuarios }) {
-    const { chromium } = await import('file:///C:/Users/David/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+    const { chromium } = await import(process.env.PLAYWRIGHT_MODULE_URL ?? 'playwright');
     const { createServer } = await import('../../frontend/node_modules/vite/dist/node/index.js');
     const vite = await createServer({ root: '../frontend', server: { host: '127.0.0.1', port: 5178, strictPort: true, proxy: { '/api': { target: base, changeOrigin: true } } } });
     let browser;
