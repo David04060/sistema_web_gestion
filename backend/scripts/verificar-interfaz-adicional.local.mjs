@@ -4,7 +4,7 @@ import {writeFile} from 'node:fs/promises';
 import {pool} from '../dist/config/database.js';
 import {generarToken} from '../dist/shared/security/jwt.js';
 import {PDFDocument,StandardFonts} from 'pdf-lib';
-import {chromium} from 'file:///C:/Users/David/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL??'playwright');
 const base='http://localhost:5173',destino='../docs/qa-dashboard-20261102';
 const browser=await chromium.launch({headless:true,channel:'chrome'}),resultados={pantallas:[],contraste:[],pdf:[],errores:[]};
 const actores=(await pool.query('SELECT DISTINCT ON(rol_id) id::text,rol_id,version_autenticacion FROM usuarios WHERE activo ORDER BY rol_id,id')).rows;
