@@ -35,7 +35,6 @@ El [mapa en la raíz](ESTRUCTURA.md) muestra las carpetas principales con sangr�
 La [estructura explicada](documentacion-publica/ESTRUCTURA.md) describe las carpetas y los archivos
 principales, y la conexión entre pantallas, API y base de datos. La
 [documentación pública](documentacion-publica/README.md) reúne las guías para lectores e instructores.
-`docs/` conserva informes y evidencias internos; no es la guía de instalación.
 
 ## Inicio rápido local
 
