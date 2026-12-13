@@ -47,7 +47,7 @@ export const suites = {
     'admin.schema.test.mjs',
     'catalogos.schema.test.mjs',
     'documentos.schema.test.mjs',
-    'retirada-siseve.test.mjs',
+    'retirada-modulos.test.mjs',
     'pdf.permissions.test.mjs',
     'neon.test.mjs',
   ],

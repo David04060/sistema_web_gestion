@@ -98,7 +98,7 @@ test('HTTP nuevo: salud, validación y rutas retiradas; sin cuentas ni datos de 
   try {
     const base = 'http://127.0.0.1:' + server.address().port;
     assert.equal((await fetch(base + '/api/health')).status, 200);
-    for (const ruta of ['/api/siseve/acceso', '/api/movimientos', '/api/campos-opcionales'])
+    for (const ruta of ['/api/movimientos', '/api/campos-opcionales'])
       assert.equal((await fetch(base + ruta)).status, 404);
     for (const ruta of ['/api/documentos', '/api/usuarios', '/api/ubicaciones'])
       assert.equal((await fetch(base + ruta)).status, 401);

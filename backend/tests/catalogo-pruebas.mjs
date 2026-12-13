@@ -46,7 +46,7 @@ export function inventariarPruebas() {
         notas.push('Esquema/circuito anterior; no demuestra el contrato vigente ni reactiva rutas');
       if (archivo === 'pdf.test.mjs')
         notas.push(
-          'Unidad histórica PDF/SíseVe con URL /fixture incompatible con el guard actual; ' +
+          'Unidad histórica PDF/modulos con URL /fixture incompatible con el guard actual; ' +
             'almacenamiento simulado, pendiente de adaptación',
         );
       if (archivo === 'pdf.postgres.integration.mjs')
