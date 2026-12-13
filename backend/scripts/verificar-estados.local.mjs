@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {pool} from '../dist/config/database.js';
 import {generarToken} from '../dist/shared/security/jwt.js';
-import {chromium} from 'file:///C:/Users/David/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL??'playwright');
 const a=(await pool.query('SELECT id::text,version_autenticacion FROM usuarios WHERE activo AND rol_id=5 ORDER BY id LIMIT 1')).rows[0];
 const browser=await chromium.launch({headless:true,channel:'chrome'}),c=await browser.newContext({viewport:{width:375,height:900},reducedMotion:'reduce'});
 await c.addInitScript(t=>sessionStorage.setItem('documental.jwt',t),generarToken(a.id,a.version_autenticacion));const page=await c.newPage();page.setDefaultTimeout(8000);
