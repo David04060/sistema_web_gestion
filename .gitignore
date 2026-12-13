@@ -1,5 +1,9 @@
 node_modules/
 dist/
+coverage/
+.cache/
+playwright-report/
+test-results/
 .env
 .env.*
 !.env.example
@@ -12,14 +16,6 @@ dist/
 .npm-cache/
 *.log
 .private/
-# Evidencias históricas locales: conservar en disco, no publicar capturas o datos.
-docs/evidencias*/
-docs/refactorizacion/*.json
-docs/optimizacion/*.json
-docs/*RESULTADOS*.json
-docs/*VERIFICACION*.json
-docs/*INSPECCION*.json
-docs/*APLICAD*.json
 *.dump
 *.backup
 *.bak
@@ -32,75 +28,14 @@ docs/*APLICAD*.json
 *.dump.enc
 *.backup.enc
 *.key
-
-# Capturas y resultados QA con datos locales; se conservan en disco.
-docs/qa-*/
-
-# Seguimiento local existente: insumos académicos e informes fuera de la entrega.
-# Se conservan en disco; las guías públicas están en documentacion-publica/.
-/docs/guia-oficial-insumos-20261120/
-/docs/insumos-uml-20261120/
-/docs/AUDITORIA_Y_UI_LOCAL_20261118.md
-/docs/ENTREGA_RELEVO_RELACIONADOS_20261106.md
-/docs/ENTREGA_RETENCION_PDF_20261105.md
-/docs/EXPERIMENTO_REGIONAL_20261105.md
-/docs/INFORME_SITUACION_PERSONAL_Y_DELEGACIONES_20261118.md
-/docs/REVISION_SIETE_COMMITS_20261117.md
-/docs/superpowers/plans/2026-11-18-paneles-ubicacion-autorizados.md
-/docs/superpowers/plans/2026-11-18-situacion-personal.md
-/docs/superpowers/specs/2026-11-05-eliminacion-definitiva-design.md
-
-# Herramientas particulares no incluidas en las suites portables de package.json.
-/backend/scripts/auditar-interfaz-local.mjs
-/backend/scripts/experimento-regional.cjs
-/backend/tests/ubicacion-lectura.base-local.test.mjs
-/frontend/tests/acciones-ubicacion.browser.mjs
-/frontend/tests/etiquetas-archivador.browser.mjs
-
-# Material interno conservado localmente; la entrega usa una lista explícita de archivos.
-/docs/
-/design-system/
-.agents/
-.codex/
-.aws/
-.vscode/
-coverage/
-.cache/
-playwright-report/
-test-results/
 *.sqlite
 *.sqlite3
 *.db
 
-# Material interno y utilidades retiradas: conservar localmente.
-/.agents/skills/
-/design-system/paillardelle-documental/
-/docs/
-/backend/scripts/probar-api-node-qa.mjs
-/backend/scripts/sql/006-permisos-contenido-local.sql
-/backend/scripts/sql/007-delegacion-inmediata-local.sql
-/backend/scripts/sql/008-permiso-responsable-local.sql
-/backend/scripts/sql/009-cancelar-transferencia-local.sql
-/backend/scripts/sql/010-matriz-permisos-local.sql
-/backend/scripts/sql/20261027-decision-secretaria-local.sql
-/backend/scripts/sql/20261027-delegacion-personal-local.sql
-/backend/scripts/sql/20261027-documentos-relacionados-local.sql
-/backend/scripts/sql/20261027-entrega-secretaria-integridad-desarrollo.sql
-/backend/scripts/sql/20261027-entrega-secretaria-local.sql
-/backend/scripts/sql/20261027-flujo-propio-direccion-local.sql
-/backend/scripts/sql/produccion-vigente/002-decisiones-entrega.sql
-/backend/scripts/sql/produccion-vigente/003-relaciones-delegaciones.sql
-/backend/scripts/sql/produccion-vigente/006-permisos-contenido.sql
-/backend/scripts/verificar-publicacion-vigente.mjs
-/backend/tests/catalogos.integration.mjs
-/backend/tests/clasificacion.integration.mjs
-/backend/tests/consulta-institucional.local.integration.mjs
-/backend/tests/dashboard.integration.mjs
-/backend/tests/documental-http-casos.mjs
-/backend/tests/flujo-migration.integration.mjs
-/backend/tests/h123.local.integration.mjs
-/backend/tests/optimizacion.browser.mjs
-/backend/tests/panel-listado.local.integration.mjs
-/backend/tests/relacionados.local.integration.mjs
-/backend/tests/revision-final.browser.mjs
-/backend/tests/revision-final.integration.mjs
+# Solo se incorporan directorios de producto y despliegue ya definidos.
+/*/
+!/backend/
+!/database/
+!/documentacion-publica/
+!/frontend/
+!/.github/
